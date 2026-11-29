@@ -461,6 +461,11 @@ async def main():
                 if d.get("action") == "register":
                     if d.get("tok") != "TESTTOK": return await route.fulfill(json={"ok":False,"err":"not-authorized"})
                     reg.append(d); store[d["linkId"]] = d["terms"]; return await route.fulfill(json={"ok":True,"sha":"a"*64})
+                if d.get("action") == "q":
+                    c = d.get("code")
+                    if c == "ShortGrp22": return await route.fulfill(json={"ok":True,"k":"g","v":next((k for k,v in store.items() if v and v.get("mode") == "casual"), "")})
+                    if c == "ShortEmp22": return await route.fulfill(json={"ok":True,"k":"s","v":dict(URI, tok="TESTTOK", mode="casual", role="עובד/ת אירועים", wage="120")})
+                    return await route.fulfill(json={"ok":False,"err":"not-found"})
                 if d.get("action") == "gget":
                     t = store.get(d.get("groupId")); return await route.fulfill(json={"ok":True,"terms":t,"sha":"a"*64} if t and t.get("mode") == "casual" else {"ok":False,"err":"not-found"})
                 if d.get("action") == "gjoin":
@@ -527,6 +532,12 @@ async def main():
             nreg = len(reg); gl = await make_link(pg)
             check("קבוצתי: קישור #g= והתנאים בשרת בלי עובד", "#g=" in gl and len(reg) == nreg + 1 and reg[-1]["terms"]["mode"] == "casual" and "empName" not in reg[-1]["terms"] and "days" not in reg[-1]["terms"])
             check("קבוצתי: וואטסאפ בלי מספר – לשליחה לקבוצה", "wa.me/?text=" in (await pg.get_attribute("#waLink", "href") or ""))
+            await pg.goto("about:blank"); await pg.goto(BASE + "#q=ShortGrp22"); await pg.wait_for_timeout(800)
+            check("קישור קצר (#q) לקבוצת עובדים – נפתח מסך ההרשמה", "נעים להכיר" in await pg.inner_text("#app") and "#g=" in pg.url)
+            await pg.goto("about:blank"); await pg.goto(BASE + "#q=ShortEmp22"); await pg.wait_for_timeout(800)
+            check("קישור קצר (#q) למעסיק – טופס ממולא לחתימה", await pg.input_value("#wage") == "120" and await pg.is_checked("[name=mode][value=casual]"))
+            await pg.goto("about:blank"); await pg.goto(BASE + "#q=Nope000000"); await pg.wait_for_timeout(800)
+            check("קישור קצר לא קיים – הודעה ברורה", "לא נמצא" in await pg.inner_text("#app"))
             await pg.goto("about:blank"); await pg.goto(gl); await pg.wait_for_timeout(600)
             check("קבוצתי: העובד רואה מסך הרשמה עם תפקיד ושכר", await pg.locator("#jSend").count() == 1 and "45" in (await pg.text_content("#sub") or ""))
             await pg.fill("#jFirst", "דנה"); await pg.fill("#jLast", "כהן"); await pg.fill("#jEmail", "dana@example.com"); await pg.click("#jSend"); await pg.wait_for_timeout(300)
