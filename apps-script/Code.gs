@@ -479,15 +479,21 @@ function statusReport() {
     else if (st.state) { s = "⚠ תקלה בשמירה (" + st.state + ") – יש משימה למשרד"; c = "#b42318"; bad++; }
     else { s = (r.otp && r.otp.ok ? "… אימת/ה מייל, טרם סיים/ה" : "… נרשם/ה, טרם אימת/ה מייל") + (days >= 2 ? " – " + days + " ימים, כדאי להזכיר" : ""); c = days >= 2 ? "#b54708" : "#555"; open++; }
     const g = groups[r.group], key = r.tenantId;
-    (by[key] = by[key] || { company: r.company, rows: [] }).rows.push([r.employee, (g.role || "") + " · " + wageOf(g) + " ₪", Utilities.formatDate(new Date(r.at), "Asia/Jerusalem", "dd/MM HH:mm"), s, c]);
+    (by[key] = by[key] || { company: r.company, owner: g.owner, n: [0, 0, 0], rows: [] }).n[c === "#1a7f37" ? 0 : c === "#b42318" ? 2 : 1]++;
+    by[key].rows.push([r.employee, (g.role || "") + " · " + wageOf(g) + " ₪", Utilities.formatDate(new Date(r.at), "Asia/Jerusalem", "dd/MM HH:mm"), s, c]);
   });
   const keys = Object.keys(by); if (!keys.length) return "אין נרשמים";
-  const html = '<div dir="rtl" style="font-family:Arial;font-size:14px"><h3>דוח מצב – קליטת עובדים לפי קריאה</h3><p>סה"כ: <b>' + done + "</b> סיימו · <b>" + open + "</b> בתהליך · <b>" + bad + "</b> תקלות</p>" +
-    keys.map(function (t) { const b = by[t]; b.rows.sort(function (a, c) { return a[0] < c[0] ? -1 : 1; });
+  const sec = function (t) { const b = by[t]; b.rows.sort(function (a, c) { return a[0] < c[0] ? -1 : 1; });
       return "<h4>" + esc_(b.company) + "</h4><table border=1 cellpadding=5 style='border-collapse:collapse'><tr><th>עובד</th><th>קישור</th><th>נרשם</th><th>מצב</th></tr>" +
-        b.rows.map(function (x) { return "<tr><td>" + esc_(x[0]) + "</td><td>" + esc_(x[1]) + "</td><td>" + x[2] + '</td><td style="color:' + x[4] + '">' + esc_(x[3]) + "</td></tr>"; }).join("") + "</table>"; }).join("") +
-    "<p style='color:#666'>המסמכים של מי שסיים כבר בתיקיית העובד ובמייל. נוצר אוטומטית.</p></div>";
+        b.rows.map(function (x) { return "<tr><td>" + esc_(x[0]) + "</td><td>" + esc_(x[1]) + "</td><td>" + x[2] + '</td><td style="color:' + x[4] + '">' + esc_(x[3]) + "</td></tr>"; }).join("") + "</table>"; };
+  const wrap = function (body, d, o, x) { return '<div dir="rtl" style="font-family:Arial;font-size:14px"><h3>דוח מצב – קליטת עובדים לפי קריאה</h3><p>סה"כ: <b>' + d + "</b> סיימו · <b>" + o + "</b> בתהליך · <b>" + x + "</b> תקלות</p>" + body +
+    "<p style='color:#666'>המסמכים של מי שסיים כבר בתיקיית העובד ובמייל. נוצר אוטומטית.</p></div>"; };
+  const html = wrap(keys.map(sec).join(""), done, open, bad);
   MailApp.sendEmail({ to: OFFICE_EMAIL, subject: "דוח מצב קליטת עובדים – " + done + " סיימו, " + open + " בתהליך" + (bad ? ", " + bad + " תקלות" : ""), htmlBody: html, name: "קליטת עובדים – משרד רו\"ח שניר טרמצ'י" });
+  // ללקוח שביקש (SR:<מזהה לקוח> = "1"): רק השורות שלו, למייל המעסיק. בלי פרטי לקוחות אחרים.
+  const P = PropertiesService.getScriptProperties();
+  keys.forEach(function (t) { const b = by[t]; if (P.getProperty("SR:" + t) !== "1" || !b.owner) return;
+    MailApp.sendEmail({ to: b.owner, subject: "דוח מצב קליטת עובדים – " + b.company + " – " + b.n[0] + " סיימו, " + b.n[1] + " בתהליך", htmlBody: wrap(sec(t), b.n[0], b.n[1], b.n[2]), name: "קליטת עובדים – משרד רו\"ח שניר טרמצ'י" }); });
   return done + "/" + open + "/" + bad;
 }
 function installStatusReport() { // אידמפוטנטי

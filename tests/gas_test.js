@@ -464,6 +464,9 @@ t("R7: יום לילה שאינו ערב מנוחה – עדיין 420", (() => 
   t("קבוצתי: עובד נוסף נרשם באותו קישור", j3.ok && j3.linkId !== j.linkId && JSON.parse(E._state.props["G:" + G1]).joins === 2);
   const nm = E._state.mails.length, rep = E.statusReport(), rm = E._state.mails.slice(nm);
   t("3.15: דוח מצב יומי – מייל אחד למשרד: דנה סיימה, יוסי בתהליך, עם השכר", rep === "1/1/0" && rm.length === 1 && rm[0].to === ME && /1 סיימו, 1 בתהליך/.test(rm[0].subject) && /דנה כהן[\s\S]*✓ הגיש/.test(rm[0].htmlBody) && /יוסי לוי[\s\S]*טרם/.test(rm[0].htmlBody) && /45 ₪/.test(rm[0].htmlBody));
+  const tid0 = JSON.parse(E._state.props["G:" + G1]).tenantId; E._state.props["SR:" + tid0] = "1";
+  const nm2 = E._state.mails.length; E.statusReport(); const rm2 = E._state.mails.slice(nm2);
+  t("3.15: דוח גם למעסיק שביקש (SR) – רק השורות שלו", rm2.length === 2 && rm2[1].to === OWN && /דנה כהן/.test(rm2[1].htmlBody) && /1 סיימו, 1 בתהליך/.test(rm2[1].subject));
   t("3.15: התקנת הדוח היומי – פעם אחת", E.installStatusReport() === "created" && E.installStatusReport() === "exists");
   E.revokeGroup(G1);
   t("קבוצתי: אחרי ביטול – אין הרשמה חדשה", post(E, { action: "gjoin", groupId: G1, empName: "רון כץ", empEmail: "ron@example.com" }).err === "revoked");
