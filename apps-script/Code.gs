@@ -1,5 +1,5 @@
 /**
- * office-forms 3.15 – קליטת מסמכי עובד (הסכם עבודה, טופס 101, הודעה על שינוי תנאים, עובדים לפי קריאה)
+ * office-forms 3.16 – קליטת מסמכי עובד (הסכם עבודה, טופס 101, הודעה על שינוי תנאים, עובדים לפי קריאה)
  * רץ בחשבון הגוגל של המשרד. שומר את תנאי ההעסקה בצד השרת, מקבל PDF חתום, שומר בדרייב, מתעד ושולח במייל.
  *
  * פריסה (שניר, פעם אחת – לא לפני החלטות G-29/G-37/G-38):
@@ -44,6 +44,7 @@ function doPost(e) {
     if (d.action === "get") return get_(d);
     if (d.action === "revoke") return revoke_(d);
     if (d.action === "gget") return gget_(d);
+    if (d.action === "q") return q_(d);
     if (d.action === "gjoin") return gjoin_(d);
     if (d.action === "otp") return otp_(d);
     if (d.action === "otpCheck") return otpCheck_(d);
@@ -55,7 +56,7 @@ function doPost(e) {
     try { lock.releaseLock(); } catch (x) {}
   }
 }
-function doGet() { return out_({ ok: true, service: "office-forms", ver: "3.15" }); }
+function doGet() { return out_({ ok: true, service: "office-forms", ver: "3.16" }); }
 
 /* ---------- הרשאות מעסיק ---------- */
 function setup() {
@@ -241,6 +242,25 @@ function grpState_(g) {
   if (!employerOk_(g)) return "employer-revoked";
   if (new Date(g.exp) < new Date()) return "expired";
   return "active";
+}
+/* קישורים קצרים (#q=<קוד>): המשרד מפיק קוד קצר שמפנה לקישור עובדים קבוצתי (g) או לקישור מעסיק מוכן (s).
+   הקוד אקראי (10 תווים, ~59 ביט); הקישור הארוך נשמר רק בשרת. ביטול: unshort(code). */
+function shortLink(kind, val) {
+  if (kind === "g" && !grp_(val)) throw new Error("no-group");
+  if (kind === "s" && (typeof val !== "object" || !val.tok)) throw new Error("bad-preset");
+  const A = "abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789", b = Utilities.getUuid().replace(/-/g, "") + Utilities.getUuid().replace(/-/g, "");
+  let code = ""; for (let i = 0; i < 10; i++) code += A[parseInt(b.substr(i * 3, 3), 16) % A.length];
+  PropertiesService.getScriptProperties().setProperty("Q:" + code, JSON.stringify({ k: kind, v: val, at: new Date().toISOString() }));
+  return "https://cpasnir-collab.github.io/office-forms/#q=" + code;
+}
+function unshort(code) { PropertiesService.getScriptProperties().deleteProperty("Q:" + code); return true; }
+function q_(d) {
+  if (!rate_("get", 300)) return out_({ ok: false, err: "rate" });
+  const code = String(d.code || "").replace(/[^A-Za-z0-9]/g, "");
+  const raw = code.length === 10 ? PropertiesService.getScriptProperties().getProperty("Q:" + code) : null;
+  if (!raw) return out_({ ok: false, err: "not-found" });
+  const q = JSON.parse(raw);
+  return out_({ ok: true, k: q.k, v: q.v });
 }
 function gget_(d) {
   if (!rate_("get", 300)) return out_({ ok: false, err: "rate" });

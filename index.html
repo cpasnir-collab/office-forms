@@ -1582,6 +1582,13 @@ async function route(){
   const h = location.hash;
   const stop = msg => { header("", "לא ניתן לפתוח את הקישור", ""); $("#app").innerHTML = `<div class="card warn">${msg}</div>`; };
   try{
+    if(h.startsWith("#q=") && SEND_URL){   // קישור קצר: השרת מחזיר את היעד (קבוצת עובדים או קישור מעסיק מוכן)
+      const j = await srv({action:"q", code:h.slice(3)});
+      if(!j.ok) return stop("הקישור לא נמצא או בוטל. בקש/י קישור חדש.");
+      if(j.k === "g"){ history.replaceState(null, "", "#g=" + String(j.v).replace(/[^0-9a-f]/g,"")); return route(); }
+      if(j.k === "s"){ PRESET = j.v; return renderSetup(); }
+      return stop("הקישור לא תקין.");
+    }
     if(h.startsWith("#g=")){
       if(!SEND_URL) throw new Error("bad");
       GROUP = h.slice(3).replace(/[^0-9a-f]/g,"");

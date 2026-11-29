@@ -31,7 +31,7 @@ function makeEnv(opts = {}) {
   let sets = 0;
   const env = {
     PropertiesService: { getScriptProperties: () => ({ getProperty: k => props[k] || null, getProperties: () => Object.assign({}, props),
-      setProperty: (k, v) => { sets++; if (opts.throwOnSet && opts.throwOnSet(k, v.startsWith("{") ? JSON.parse(v) : {}, sets)) { opts.throwOnSet = null; throw new Error("crash"); } props[k] = v; } }) },
+      setProperty: (k, v) => { sets++; if (opts.throwOnSet && opts.throwOnSet(k, v.startsWith("{") ? JSON.parse(v) : {}, sets)) { opts.throwOnSet = null; throw new Error("crash"); } props[k] = v; }, deleteProperty: k => { delete props[k]; } }) },
     CacheService: { getScriptCache: () => ({ get: k => cache[k] || null, put: (k, v) => { cache[k] = v; } }) },
     LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
     Logger: { log: m => { (env._logged = env._logged || []).push(String(m)); } },
@@ -468,6 +468,14 @@ t("R7: יום לילה שאינו ערב מנוחה – עדיין 420", (() => 
   const nm2 = E._state.mails.length; E.statusReport(); const rm2 = E._state.mails.slice(nm2);
   t("3.15: דוח גם למעסיק שביקש (SR) – רק השורות שלו", rm2.length === 2 && rm2[1].to === OWN && /דנה כהן/.test(rm2[1].htmlBody) && /1 סיימו, 1 בתהליך/.test(rm2[1].subject));
   t("3.15: התקנת הדוח היומי – פעם אחת", E.installStatusReport() === "created" && E.installStatusReport() === "exists");
+  const sl = E.shortLink("g", G1), code = sl.split("#q=")[1];
+  const q1 = post(E, { action: "q", code });
+  t("3.16: קישור קצר לקבוצה – קוד 10 תווים, מחזיר את הקבוצה", /^https:\/\/cpasnir-collab\.github\.io\/office-forms\/#q=[A-Za-z0-9]{10}$/.test(sl) && q1.ok && q1.k === "g" && q1.v === G1);
+  const sl2 = E.shortLink("s", { company: "x", tok: "T" }), q2 = post(E, { action: "q", code: sl2.split("#q=")[1] });
+  t("3.16: קישור קצר למעסיק – מחזיר את הפרטים הממולאים", q2.ok && q2.k === "s" && q2.v.tok === "T");
+  E.unshort(code);
+  t("3.16: קוד שבוטל / לא קיים – not-found", post(E, { action: "q", code }).err === "not-found" && post(E, { action: "q", code: "zzzzzzzzzz" }).err === "not-found");
+  t("3.16: קישור קצר לקבוצה שלא קיימת – נזרק", (() => { try { E.shortLink("g", "f".repeat(32)); return false; } catch (e) { return true; } })());
   E.revokeGroup(G1);
   t("קבוצתי: אחרי ביטול – אין הרשמה חדשה", post(E, { action: "gjoin", groupId: G1, empName: "רון כץ", empEmail: "ron@example.com" }).err === "revoked");
   t("קבוצתי: אחרי ביטול – גם הקישור האישי שנרשם נחסם", post(E, { action: "otp", linkId: j3.linkId }).err === "revoked");
