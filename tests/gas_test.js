@@ -141,6 +141,7 @@ t("G-33: מכסת מייל נגמרה – לא שומרים כלום", (() => { 
 t("G-37: תיקייה משותפת בקישור – לא שומרים", (() => { const y = ready({ sharedFolder: "C-100" }); return sub2(y.E, y.sha, "ABCDEF0123").ok === false && mails(y.E).length === 0; })());
 t("R3-08: משתמש נוסף עם הרשאה לתיקיית הלקוח – לא שומרים", (() => { const y = ready({ editorIn: "C-100" }); return sub2(y.E, y.sha, "ABCDEF0123").err === "folder-has-users" && mails(y.E).length === 0; })());
 t("3.13: תיקיית לקוח בדרייב של שניר (s.termechy עורך) – נשמר ונשלח", (() => { const y = ready({ trustedIn: "C-100" }); return sub2(y.E, y.sha, "ABCDEF0123").ok === true && mails(y.E).length === 1; })());
+t("3.13: מבנה משרד (FE) – כל עובד בתת-תיקייה בשמו", (() => { const y = ready({ trustedIn: "C-100" }); const P = y.E._state.props; const reg0 = JSON.parse(P["L:" + L1]); P["FE:" + reg0.tenantId] = "1"; const r = sub2(y.E, y.sha, "ABCDEF0123"); const f = y.E._state.files.filter(x => x.blob && x.blob.type === "application/pdf"); return r.ok === true && f.length === 2 && f.every(x => x.folder.endsWith("/" + reg0.employee)); })());
 t("R3-08: משתמש נוסף בתיקיית הקישורים – לא נרשם קישור", (() => { const E2 = makeEnv({ editorIn: "_קישורים" }); const k = employer(E2, OWN); return post(E2, { action: "register", linkId: L1, ownerEmail: OWN, tok: k, terms: terms(L1, OWN) }).err === "folder-has-users"; })());
 r = sub2(x.E, x.sha, "ABCDEF0123", { employeeEmail: "emp@example.com", ownerEmail: "attacker@evil.com" });
 t("שליחה תקינה מתקבלת", r.ok === true);

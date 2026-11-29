@@ -387,7 +387,7 @@ function submit_(d) {
   }
   // שלב 1: דרייב – לכל פריט ב-manifest: קובץ קיים מאומת לפי SHA של הבתים; אחרת יצירה. אי-התאמה = עצירה.
   const root = folder_(DriveApp.getRootFolder(), ROOT_FOLDER);
-  const sub = tenantFolder_(root, reg.tenantId, company);
+  const sub = empFolder_(tenantFolder_(root, reg.tenantId, company), reg.tenantId, emp);
   privateOk_(root); privateOk_(sub);
   const blobs = st.manifest.map(function (m, i) { return Utilities.newBlob(bytesList[i], "application/pdf", m.name); });
   for (let i = 0; i < st.manifest.length; i++) {
@@ -567,6 +567,11 @@ function log_(linkId, row) { // upsert לפי linkId (עמודה אחרונה) �
   if (at > 0) sh.getRange(at + 1, 1, 1, row.length).setValues([row]); else sh.appendRow(row);
 }
 /* תיקייה לפי מזהה לקוח קבוע (F:<tenant> → מזהה תיקייה); שינוי שם העסק לא יוצר תיקייה חדשה */
+/* תיקיית לקוח במבנה המשרד (FE:<לקוח> = "1"): כל עובד בתת-תיקייה בשמו – כמו <לקוח>\<שנה>\שכר\עובדים\<שם>. */
+function empFolder_(folder, tenantId, emp) {
+  if (PropertiesService.getScriptProperties().getProperty("FE:" + tenantId) !== "1") return folder;
+  return folder_(folder, clean_(emp) || "עובד");
+}
 function tenantFolder_(root, tenantId, company) {
   const p = PropertiesService.getScriptProperties(), id = p.getProperty("F:" + tenantId);
   if (id) { try { return DriveApp.getFolderById(id); } catch (e) {} }
