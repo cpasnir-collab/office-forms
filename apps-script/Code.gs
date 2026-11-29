@@ -1,5 +1,5 @@
 /**
- * office-forms 3.11 – קליטת מסמכי עובד (הסכם עבודה, טופס 101, הודעה על שינוי תנאים, עובדים לפי קריאה)
+ * office-forms 3.12 – קליטת מסמכי עובד (הסכם עבודה, טופס 101, הודעה על שינוי תנאים, עובדים לפי קריאה)
  * רץ בחשבון הגוגל של המשרד. שומר את תנאי ההעסקה בצד השרת, מקבל PDF חתום, שומר בדרייב, מתעד ושולח במייל.
  *
  * פריסה (שניר, פעם אחת – לא לפני החלטות G-29/G-37/G-38):
@@ -54,7 +54,7 @@ function doPost(e) {
     try { lock.releaseLock(); } catch (x) {}
   }
 }
-function doGet() { return out_({ ok: true, service: "office-forms", ver: "3.11" }); }
+function doGet() { return out_({ ok: true, service: "office-forms", ver: "3.12" }); }
 
 /* ---------- הרשאות מעסיק ---------- */
 function setup() {
@@ -474,7 +474,8 @@ function tasks_(reg, mode, st) {
   if (mode === "paper" || mode === "cpaper") { t.push(["101-paper", "101: לא הופק – למלא טופס רשמי ידני", 7, "start"]); t.push(["101-review", "101: בדיקת משרד לפני שימוש לחישוב מס", 7, "start"]); }
   if (mode === "michpal") t.push(["101-michpal", "101 בפורטל מיכפל: לוודא שהעובד מילא וחתם, ולבדוק לפני שימוש", 7, "start"]);
   if ((st.complex || []).length) t.push(["101-complex", "101 מורכב: " + st.complex.join(", "), 3, "start"]);
-  if (reg.mode !== "change") {
+  if (reg.mode === "casual") t.push(["casual-temp", "עובד זמני – בלי פנסיה: אם ההעסקה נמשכת 3 חודשים ומעלה, לבדוק זכאות לפי צו ההרחבה (ביטוח קודם / 6 חודשים)", 90, "start"]);
+  if (reg.mode !== "change" && reg.mode !== "casual") {
     t.push(["pension", "פנסיה: לאמת ביטוח קודם, סוג מוצר ובסיס – לפני חישוב השכר הראשון", "firstPay", "start"]);
     if (!reg.fundKnown) t.push(["pension-fund", "פנסיה: לקבל שם קופה ולעדכן", "firstPay", "start"]);
   }
@@ -532,7 +533,7 @@ function body_(d, reg, t, emp, company, docId, shas, st, linkId) {
     "<p><b>התנאים כפי שנרשמו על ידך בשרת</b> (להשוואה מול ה-PDF):</p><table style='border-collapse:collapse;font-size:13px'>" +
     row("תפקיד", t.role) + row(t.mode === "change" ? "בתוקף מ" : t.mode === "casual" ? "הקישור הקבוצתי תקף מ" : "תחילת עבודה", t.mode === "change" ? t.effDate : t.start) +
     row("שכר", (t.wage || "") + " ₪ " + (t.wageType === "monthly" ? "לחודש" : "לשעה")) + row("היקף", t.mode === "casual" ? "לפי קריאה – בלי היקף קבוע" : (t.weeklyHours || "") + " שעות בשבוע") +
-    row("פנסיה", "עובד " + (t.empPct || 6) + "% · מעסיק " + (t.erPct || 6.5) + "% · פיצויים " + (t.sevPct || 6) + "%" + (t.sec14 ? " (סעיף 14)" : "")) +
+    row("פנסיה", t.mode === "casual" ? "עובד זמני – בלי הפרשות (עד זכאות לפי הצו)" : "עובד " + (t.empPct || 6) + "% · מעסיק " + (t.erPct || 6.5) + "% · פיצויים " + (t.sevPct || 6) + "%" + (t.sec14 ? " (סעיף 14)" : "")) +
     row("ממונה ישיר", t.manager) + row("ימים ושעות", (t.days || []).map(function (x, i) { return x ? ["א", "ב", "ג", "ד", "ה", "ו", "ש"][i] + " " + x : ""; }).filter(String).join(", ")) +
     row("יום מנוחה", t.restDay) + row("הפסקה", (t.breakMin || 0) + " דקות" + (t.breakPaid ? " (משולמת)" : "")) +
     row("גמול גלובלי", t.globalOT ? t.globalOT + " שעות · " + t.globalOTAmount + " ₪" : "") + row("עמלות", t.commission) + row("נסיעות", t.travel) +

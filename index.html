@@ -235,7 +235,7 @@ function probationText(t){
   const words = {1:"החודש הראשון",2:"החודשיים הראשונים",3:"שלושת החודשים הראשונים",6:"ששת החודשים הראשונים"}[n] || `${n} החודשים הראשונים`;
   return ` ${words} להעסקה הם תקופת ניסיון.`;
 }
-const AGR_VER = "3.11 (11/2026)";
+const AGR_VER = "3.12 (11/2026)";
 const LINK_VER = 5; // קישורים מגרסה קודמת לא נפתחים – המעסיק יוצר קישור חדש
 function agreementBody(t, emp){
   const name = emp && emp.fullName ? esc(emp.fullName) : "<span style='color:#999'>(שם העובד)</span>";
@@ -392,7 +392,7 @@ function casualBody(t, emp){
   ${H("השכר")}
   ${P(`בעד כל שעת עבודה בפועל ישולם לעובד <b>שכר שעתי בסך ${esc(t.wage)} ₪ ברוטו</b>, ובכל מקרה לא פחות משכר המינימום לשעה כפי שיעודכן מעת לעת.`)}
   ${P("השכר משתלם בעד חודש קלנדרי, בהעברה לחשבון הבנק של העובד, לא יאוחר מה-9 בחודש שאחרי החודש שבו עבד. בכל חודש שבו עבד יקבל העובד תלוש שכר כדין.")}
-  ${P(`מהשכר ינוכו מס הכנסה, דמי ביטוח לאומי וביטוח בריאות, חלק העובד בהפרשות לפנסיה וכל ניכוי אחר המותר לפי חוק הגנת השכר, התשי"ח-1958.`)}
+  ${P(`מהשכר ינוכו מס הכנסה, דמי ביטוח לאומי וביטוח בריאות וכל ניכוי אחר המותר לפי חוק הגנת השכר, התשי"ח-1958.`)}
   ${P(`תנאים נוספים: ${esc(t.extras)}`, !!t.extras)}
 
   ${H("חופשה, מחלה, חגים, הבראה ונסיעות")}
@@ -403,10 +403,10 @@ function casualBody(t, emp){
   ${P(`<b>נסיעות</b> – החזר הוצאות נסיעה לעבודה וממנה לפי צו ההרחבה${t.travel ? `: ${esc(t.travel)}` : ", לפי ימי העבודה בפועל"}.`)}
   ${P("<b>שירות מילואים</b> – זכויות העובד יהיו לפי הדין.")}
 
-  ${H("ביטוח פנסיוני ופיצויים")}
-  ${P(pensionPara(t, emp))}
-  ${P(`<b>סעיף 14:</b> על הפקדות המעסיק לפיצויים בשיעור 6%, המתחייבות לפי צו ההרחבה לביטוח פנסיוני מקיף במשק, יחול סעיף 14 לחוק פיצויי פיטורים, התשכ"ג-1963, כך שיבואו במקום <b>72%</b> מפיצויי הפיטורים בעד השכר והתקופה שבעדם הופקדו. את היתרה ישלים המעסיק בסיום העבודה, ככל שתקום לעובד זכאות לפיצויי פיטורים לפי הדין.`, !!t.sec14)}
-  ${P(`<b>קרן השתלמות</b> – החל מ${t.hishFrom ? esc(t.hishFrom) : "תחילת העבודה"}: הפרשות מעסיק ${esc(t.hishEr||"7.5")}% והפרשות עובד ${esc(t.hishEmp||"2.5")}% מהשכר הרגיל.`, !!(t.hishEmp || t.hishEr))}
+  ${H("עובד זמני – פנסיה")}
+  ${P("העובד מועסק כ<b>עובד זמני</b>, לעבודה חד-פעמית או מזדמנת לפי קריאה, ולא כעובד קבוע.")}
+  ${P("בשל אופי ההעסקה לא יבוצעו בעד העובד הפרשות לביטוח פנסיוני. אם ההעסקה תימשך עד למועד שבו קמה לעובד זכאות להפרשות לפי צו ההרחבה לביטוח פנסיוני מקיף במשק – המעסיק יבטח אותו לפי הצו, לרבות הפרשות למפרע ככל שהצו מחייב.")}
+  ${P(`<b>סעיף 14:</b> על הפקדות המעסיק לפיצויים בשיעור 6%, המתחייבות לפי צו ההרחבה לביטוח פנסיוני מקיף במשק, יחול סעיף 14 לחוק פיצויי פיטורים, התשכ"ג-1963, כך שיבואו במקום <b>72%</b> מפיצויי הפיטורים בעד השכר והתקופה שבעדם הופקדו. את היתרה ישלים המעסיק בסיום העבודה, ככל שתקום לעובד זכאות לפיצויי פיטורים לפי הדין.`, false)}
 
   ${H("התנהגות, רכוש וסודיות")}
   ${P("העובד יבצע את עבודתו במסירות ובאדיבות, ישמור על נהלי הבטיחות, השירות והלבוש שנמסרו לו, ועל רכוש המעסיק והלקוחות. ניכוי משכר העובד ייעשה רק כמותר בחוק הגנת השכר.")}
@@ -467,8 +467,8 @@ function termsGrid(t){
   if(t.mode === "casual") return `<div class="terms">
     <div><small>תפקיד</small><b>${esc(t.role)}</b></div>
     <div><small>שכר</small><b>${wageLine(t)}</b></div>
-    <div><small>היקף</small><b>לפי קריאה – בלי היקף קבוע</b></div>
-    <div><small>תשלום</small><b>חודשי, עד ה-9</b></div>
+    <div><small>היקף</small><b>עובד זמני – לפי קריאה</b></div>
+    <div><small>תשלום</small><b>חודשי, עד ה-9 · בלי פנסיה</b></div>
   </div>`;
   return `<div class="terms">
     <div><small>תפקיד</small><b>${esc(t.role)}</b></div>
@@ -604,7 +604,7 @@ function renderSetup(){
     <label class="opt"><input type="checkbox" id="cash"><span class="t">העובד מטפל בכסף, בקופה או במלאי<small>מוסיף סעיף על נהלי קופה, הנחות, ביטולים ודיווח על חוסרים.</small></span></label>
     <label class="opt"><input type="checkbox" id="cameras"><span class="t">יש מצלמות אבטחה בעסק<small>מוסיף סעיף פרטיות על המצלמות.</small></span></label>
     <label class="opt hidden" id="camPolicyBox"><input type="checkbox" id="camPolicy"><span class="t">מדיניות המצלמות (מיקום, מטרה, מי צופה וכמה זמן נשמר) נמסרה לעובד בכתב</span></label>
-    <h3>פנסיה</h3>
+    <div class="nc"><h3>פנסיה</h3>
     <label>קופת פנסיה (אם ידוע)</label><input id="pensionFund">
     <div class="row3">
       <div><label>עובד %</label><input id="empPct" value="6" inputmode="decimal"></div>
@@ -617,7 +617,8 @@ function renderSetup(){
       <div><label>עובד %</label><input id="hishEmp" inputmode="decimal" placeholder="למשל 2.5"></div>
       <div><label>החל מ-</label><input id="hishFrom" placeholder="למשל: תחילת העבודה"></div>
     </div>
-    <label class="opt"><input type="checkbox" id="sec14" checked><span class="t">הפיצויים לפי סעיף 14<small>ההפרשות לפיצויים באות במקום פיצויי פיטורים (בשיעור שנבחר).</small></span></label>
+    <label class="opt"><input type="checkbox" id="sec14" checked><span class="t">הפיצויים לפי סעיף 14<small>ההפרשות לפיצויים באות במקום פיצויי פיטורים (בשיעור שנבחר).</small></span></label></div>
+    <p class="note oc">עובדים לפי קריאה מסומנים כ<b>עובדים זמניים</b>, בלי הפרשות לפנסיה.</p>
   </div>
 
   <div class="card">
@@ -897,7 +898,7 @@ function privacyCard(){
     <ul class="list" style="font-size:14px">
       <li><span>👤</span><div><b>מי מקבל:</b> המעסיק – ${esc(T.company)}, ${esc(T.address)} (האחראי על המידע), ו${CPA_NAME} שמכין את השכר מטעמו. ${SEND_URL ? "המסמכים עוברים ונשמרים בשירותי Google (דרייב ומייל) של המשרד, כספק שירות." : "המסמכים נשלחים במייל או בשיתוף מהטלפון שלך."}</div></li>
       <li><span>🎯</span><div><b>למה:</b> ${chg ? "תיעוד שקיבלת את ההודעה על השינוי." : "הסכם העבודה, תשלום השכר לחשבון שלך, חישוב מס הכנסה וביטוח לאומי, הפרשות לפנסיה ודיווחים לרשויות ולקופות."}</div></li>
-      <li><span>⚖️</span><div><b>חובה או רשות:</b> ${chg ? "שם ות\"ז – כדי לזהות אותך. המייל – רשות." : (HAS101(MODE()) ? "פרטי טופס 101 וצילום ת\"ז נמסרים לפי פקודת מס הכנסה ותקנותיה; בלעדיהם ינוכה מס מרבי. " : "טופס 101 ימולא בנפרד, ולא בדף הזה. ") + "פרטים אישיים וכתובת – לחוזה ולדיווח לרשויות. פרטי בנק – כדי לשלם שכר. שאלת הפנסיה – כדי לקבוע את מועד ההפרשות. המייל – רשות."}</div></li>
+      <li><span>⚖️</span><div><b>חובה או רשות:</b> ${chg ? "שם ות\"ז – כדי לזהות אותך. המייל – רשות." : (HAS101(MODE()) ? "פרטי טופס 101 וצילום ת\"ז נמסרים לפי פקודת מס הכנסה ותקנותיה; בלעדיהם ינוכה מס מרבי. " : "טופס 101 ימולא בנפרד, ולא בדף הזה. ") + "פרטים אישיים וכתובת – לחוזה ולדיווח לרשויות. פרטי בנק – כדי לשלם שכר. " + (T.mode === "casual" ? "" : "שאלת הפנסיה – כדי לקבוע את מועד ההפרשות. ") + "המייל – רשות."}</div></li>
       <li><span>📤</span><div><b>למי עוד מועבר:</b> רק כנדרש לפי דין – רשות המסים, ביטוח לאומי וקופת הפנסיה.</div></li>
       <li><span>🗂️</span><div><b>הזכויות שלך:</b> לעיין במידע ולבקש לתקן אותו – מול ${esc(T.signer)}${T.ephone ? ` (${esc(T.ephone)})` : ""} או המשרד (<span dir="ltr">${CPA_EMAIL}</span>).</div></li>
       <li><span>📱</span><div>מה שאת/ה ממלא/ת נשאר בטלפון עד השליחה. ${SEND_URL ? "" : "המערכת לא שומרת אותו בשרת."}</div></li>
@@ -943,7 +944,7 @@ function renderDetails(){
     <div id="bankBox"></div>
     <label class="req">מספר חשבון</label><input id="account" inputmode="numeric">
   </div>
-  <div class="card ${chg ? "hidden" : ""}">
+  <div class="card ${chg || T.mode === "casual" ? "hidden" : ""}">
     <h2>🛡️ פנסיה</h2>
     <div class="help">המועד שבו מתחילות ההפרשות תלוי בשאלה אם יש לך כבר ביטוח פנסיוני.</div>
     <label class="req">יש לך היום ביטוח פנסיוני פעיל (קרן פנסיה או ביטוח מנהלים)?</label>
@@ -963,7 +964,8 @@ function renderDetails(){
     { const b = $("#birth").value, age = ageAt(b, (chg ? T.effDate : T.start) || new Date().toISOString().slice(0,10));
       if(age < 14 || age > 100) return bad("birth","תאריך הלידה לא נראה תקין – בדוק/י שוב");
       if(age < 18) return renderYouth(); }
-    if(!chg){
+    if(T.mode === "casual"){ E.pens = ""; E.pensFund = ""; E.pensAge = 0; }  // עובד זמני – בלי שאלת פנסיה
+    else if(!chg){
       const age = ageAt($("#birth").value, T.start || new Date().toISOString().slice(0,10));
       if(!rv("pens")) return toast("יש לסמן אם יש לך ביטוח פנסיוני");
       E.pens = rv("pens"); E.pensFund = $("#pensFund").value.trim();
@@ -1017,7 +1019,7 @@ function renderAgreement(){
   </div>`}
   <div class="card">
     <div class="agr"><div class="ah"><b>${chg ? "הודעה על שינוי בתנאי העבודה" : cs ? "תנאי העסקה – עבודה לפי קריאה" : "הסכם עבודה אישי"}</b><span>${chg ? "לפי חוק הודעה לעובד" : cs ? "הסכם מסגרת והודעה לעובד על תנאי עבודה" : "והודעה לעובד על תנאי עבודה"}</span></div>${chg ? changeBody(T, emp) : cs ? casualBody(T, emp) : agreementBody(T, emp)}</div>
-    <label class="opt"><input type="checkbox" id="agree"><span class="t">${chg ? "קיבלתי את ההודעה וקראתי אותה" : `קראתי את ${cs ? "תנאי ההעסקה" : "ההסכם"} ואני מסכים/ה להם${T.sec14 ? ", כולל החלת סעיף 14 על הפיצויים" : ""}`}</span></label>
+    <label class="opt"><input type="checkbox" id="agree"><span class="t">${chg ? "קיבלתי את ההודעה וקראתי אותה" : `קראתי את ${cs ? "תנאי ההעסקה" : "ההסכם"} ואני מסכים/ה להם${T.sec14 && !cs ? ", כולל החלת סעיף 14 על הפיצויים" : ""}`}</span></label>
     <h3>✍️ החתימה שלך</h3>
     <p class="note">חותמים באצבע בתוך המסגרת.</p>
     <canvas class="sig" id="sigE"></canvas>
@@ -1105,8 +1107,8 @@ function render101(){
 
   <div class="card">
     <h2><span class="n">ד</span>ההכנסה מהעבודה הזו</h2>
-    <div class="help">ברוב המקרים: <b>משכורת חודש</b>. "משרה נוספת" – אם יש לך עבודה עיקרית אחרת.</div>
-    <select id="incType"><option>משכורת חודש</option><option>משכורת בעד משרה נוספת</option><option>משכורת חלקית</option><option>שכר עבודה (עובד יומי)</option><option>קצבה</option><option>מלגה</option></select>
+    ${T.mode === "casual" ? `<div class="help">סומן: <b>שכר עבודה (עובד יומי)</b> – עובד זמני.</div><input type="hidden" id="incType" value="שכר עבודה (עובד יומי)">` : `<div class="help">ברוב המקרים: <b>משכורת חודש</b>. "משרה נוספת" – אם יש לך עבודה עיקרית אחרת.</div>
+    <select id="incType"><option>משכורת חודש</option><option>משכורת בעד משרה נוספת</option><option>משכורת חלקית</option><option>שכר עבודה (עובד יומי)</option><option>קצבה</option><option>מלגה</option></select>`}
     <label>תאריך תחילת העבודה בשנת המס</label><input id="incStart" type="date" value="${esc(T.mode === "casual" ? (T.start > new Date().toISOString().slice(0,10) ? T.start : new Date().toISOString().slice(0,10)) : (T.start||""))}">
   </div>
 
