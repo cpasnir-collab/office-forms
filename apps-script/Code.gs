@@ -1,5 +1,5 @@
 /**
- * office-forms 3.12 – קליטת מסמכי עובד (הסכם עבודה, טופס 101, הודעה על שינוי תנאים, עובדים לפי קריאה)
+ * office-forms 3.13 – קליטת מסמכי עובד (הסכם עבודה, טופס 101, הודעה על שינוי תנאים, עובדים לפי קריאה)
  * רץ בחשבון הגוגל של המשרד. שומר את תנאי ההעסקה בצד השרת, מקבל PDF חתום, שומר בדרייב, מתעד ושולח במייל.
  *
  * פריסה (שניר, פעם אחת – לא לפני החלטות G-29/G-37/G-38):
@@ -20,6 +20,7 @@
  *  - משימות פתוחות נרשמות בגיליון "משימות" עם אחראי, יעד וסטטוס; הסקריפט לא סוגר משימות.
  */
 const OFFICE_EMAIL = "cpa.snir@gmail.com";
+const TRUSTED_USERS = ["s.termechy@gmail.com"];   // חשבון הדרייב של שניר שמסונכרן למחשב – מותר כבעלים/עורך של תיקיית לקוח
 const ROOT_FOLDER = "קליטת עובדים";
 const LINKS_FOLDER = "_קישורים (נוצר אוטומטית)";
 const LOG_NAME = "יומן קליטות עובדים (נוצר אוטומטית – לא לערוך)";
@@ -54,7 +55,7 @@ function doPost(e) {
     try { lock.releaseLock(); } catch (x) {}
   }
 }
-function doGet() { return out_({ ok: true, service: "office-forms", ver: "3.12" }); }
+function doGet() { return out_({ ok: true, service: "office-forms", ver: "3.13" }); }
 
 /* ---------- הרשאות מעסיק ---------- */
 function setup() {
@@ -386,7 +387,7 @@ function submit_(d) {
   }
   // שלב 1: דרייב – לכל פריט ב-manifest: קובץ קיים מאומת לפי SHA של הבתים; אחרת יצירה. אי-התאמה = עצירה.
   const root = folder_(DriveApp.getRootFolder(), ROOT_FOLDER);
-  const sub = tenantFolder_(root, reg.tenantId, company);
+  const sub = empFolder_(tenantFolder_(root, reg.tenantId, company), reg.tenantId, emp);
   privateOk_(root); privateOk_(sub);
   const blobs = st.manifest.map(function (m, i) { return Utilities.newBlob(bytesList[i], "application/pdf", m.name); });
   for (let i = 0; i < st.manifest.length; i++) {
@@ -507,7 +508,7 @@ function fileOk_(f, folder) {
   if (f.getMimeType() !== "application/pdf") return false;
   if (f.getSharingAccess() !== DriveApp.Access.PRIVATE) return false;
   const me = Session.getEffectiveUser().getEmail().toLowerCase();
-  return f.getEditors().concat(f.getViewers()).every(function (u) { return u.getEmail().toLowerCase() === me; });
+  return f.getEditors().concat(f.getViewers()).every(function (u) { const m = u.getEmail().toLowerCase(); return m === me || TRUSTED_USERS.indexOf(m) >= 0; });
 }
 function sha_(bytes) { return hex_(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, bytes)); }
 function pdfOk_(bytes) {
@@ -566,16 +567,21 @@ function log_(linkId, row) { // upsert לפי linkId (עמודה אחרונה) �
   if (at > 0) sh.getRange(at + 1, 1, 1, row.length).setValues([row]); else sh.appendRow(row);
 }
 /* תיקייה לפי מזהה לקוח קבוע (F:<tenant> → מזהה תיקייה); שינוי שם העסק לא יוצר תיקייה חדשה */
+/* תיקיית לקוח במבנה המשרד (FE:<לקוח> = "1"): כל עובד בתת-תיקייה בשמו – כמו <לקוח>\<שנה>\שכר\עובדים\<שם>. */
+function empFolder_(folder, tenantId, emp) {
+  if (PropertiesService.getScriptProperties().getProperty("FE:" + tenantId) !== "1") return folder;
+  return folder_(folder, clean_(emp) || "עובד");
+}
 function tenantFolder_(root, tenantId, company) {
   const p = PropertiesService.getScriptProperties(), id = p.getProperty("F:" + tenantId);
   if (id) { try { return DriveApp.getFolderById(id); } catch (e) {} }
   const f = root.createFolder(clean_(company) + " – " + clean_(tenantId)); p.setProperty("F:" + tenantId, f.getId()); return f;
 }
-/* פרטיות תיקייה: לא משותפת בקישור, ואין עורכים/צופים מלבד בעל החשבון (כולל הרשאות שירשו) */
+/* פרטיות תיקייה: לא משותפת בקישור, ואין עורכים/צופים מלבד בעל החשבון וחשבון הדרייב של שניר (כולל הרשאות שירשו) */
 function privateOk_(folder) {
   if (folder.getSharingAccess() !== DriveApp.Access.PRIVATE) throw new Error("folder-shared");
   const me = Session.getEffectiveUser().getEmail().toLowerCase();
-  const others = folder.getEditors().concat(folder.getViewers()).map(function (u) { return u.getEmail().toLowerCase(); }).filter(function (m) { return m !== me; });
+  const others = folder.getEditors().concat(folder.getViewers()).map(function (u) { return u.getEmail().toLowerCase(); }).filter(function (m) { return m !== me && TRUSTED_USERS.indexOf(m) < 0; });
   if (others.length) throw new Error("folder-has-users");
 }
 /* ניקוי: רק דוח – לא מוחק. מחיקה לפי מדיניות שמירה שהמשרד יקבע (ממתין להחלטת שניר). */
