@@ -514,6 +514,8 @@ async def main():
             check("G-40: קישור אטום לא קיים – הודעה ברורה", "לא נמצא" in await pg.inner_text("#app"))
 
             # ---- עובדים לפי קריאה: קישור קבוצתי ----
+            await pg.goto("about:blank"); await pg.goto(BASE + preset({"tok":"TESTTOK","mode":"casual","role":"עובד/ת אירועים","wage":"70","manager":"עדי"})); await pg.wait_for_timeout(500)
+            check("קישור מעסיק מוכן: מסלול לפי קריאה, תפקיד ושכר ממולאים – רק לחתום", await pg.is_checked("[name=mode][value=casual]") and await pg.input_value("#role") == "עובד/ת אירועים" and await pg.input_value("#wage") == "70" and await pg.input_value("#manager") == "עדי")
             await employer(pg, pre=preset({"tok":"TESTTOK"}), days=False)
             await pg.click("label:has(input[name=mode][value=casual])"); await pg.wait_for_timeout(200)
             check("קבוצתי: במצב לפי קריאה – אין שדות עובד וסידור", not await pg.is_visible("#empName") and not await pg.is_visible("#weeklyHours") and await pg.is_disabled("#wageType"))
