@@ -1,5 +1,5 @@
 /**
- * office-forms 3.13 – קליטת מסמכי עובד (הסכם עבודה, טופס 101, הודעה על שינוי תנאים, עובדים לפי קריאה)
+ * office-forms 3.15 – קליטת מסמכי עובד (הסכם עבודה, טופס 101, הודעה על שינוי תנאים, עובדים לפי קריאה)
  * רץ בחשבון הגוגל של המשרד. שומר את תנאי ההעסקה בצד השרת, מקבל PDF חתום, שומר בדרייב, מתעד ושולח במייל.
  *
  * פריסה (שניר, פעם אחת – לא לפני החלטות G-29/G-37/G-38):
@@ -55,7 +55,7 @@ function doPost(e) {
     try { lock.releaseLock(); } catch (x) {}
   }
 }
-function doGet() { return out_({ ok: true, service: "office-forms", ver: "3.13" }); }
+function doGet() { return out_({ ok: true, service: "office-forms", ver: "3.15" }); }
 
 /* ---------- הרשאות מעסיק ---------- */
 function setup() {
@@ -171,7 +171,7 @@ function register_(d) {
     const sha0 = hex_(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, json0, Utilities.Charset.UTF_8));
     const lf0 = linksFolder_(); privateOk_(lf0);
     const f0 = lf0.createFile(Utilities.newBlob(json0, "application/json", "group-" + linkId + ".json"));
-    props.setProperty("G:" + linkId, JSON.stringify({ owner: owner, tenantId: rec.tenantId, ver: rec.ver, company: rec.company, role: clean_(terms.role), start: terms.start,
+    props.setProperty("G:" + linkId, JSON.stringify({ owner: owner, tenantId: rec.tenantId, ver: rec.ver, company: rec.company, role: clean_(terms.role), wage: clean_(String(terms.wage || "")), start: terms.start,
       sha: sha0, file: f0.getId(), state: "active", joins: 0, max: GROUP_MAX, at: new Date().toISOString(), exp: casualEnd(terms.start) + "T23:59:59+02:00" }));
     return out_({ ok: true, sha: sha0, group: true, until: casualEnd(terms.start) });
   }
@@ -462,6 +462,37 @@ function reconcile() {
     });
     return out;
   } finally { lock.releaseLock(); }
+}
+/* דוח מצב יומי למשרד – עובדים לפי קריאה: מי נרשם, מי סיים, ומה נתקע. רק קריאה + מייל אחד למשרד. לא שולח לעובדים.
+   הפעלה: installStatusReport() פעם אחת (כל יום ב-19:00), או ידנית statusReport(). */
+function statusReport() {
+  const all = PropertiesService.getScriptProperties().getProperties(), groups = {};
+  Object.keys(all).forEach(function (k) { if (k.indexOf("G:") === 0) { const g = JSON.parse(all[k]); if (g.state !== "revoked") groups[k.slice(2)] = g; } });
+  const wageOf = function (g) { if (g.wage) return g.wage; try { return JSON.parse(DriveApp.getFileById(g.file).getBlob().getDataAsString()).wage || ""; } catch (e) { return ""; } };
+  const by = {}; let done = 0, open = 0, bad = 0;
+  Object.keys(all).forEach(function (k) {
+    if (k.indexOf("L:") !== 0) return;
+    const r = JSON.parse(all[k]); if (!r.group || !groups[r.group]) return;
+    const st = r.doc || {}, n = (st.files || []).filter(Boolean).length, days = Math.floor((Date.now() - new Date(r.at)) / 864e5);
+    let s, c;
+    if (r.state === "used" && st.state === "done") { s = "✓ הגיש/ה – " + n + " מסמכים נשמרו" + (st.mail === "sent" ? " ונשלחו במייל" : ""); c = "#1a7f37"; done++; }
+    else if (st.state) { s = "⚠ תקלה בשמירה (" + st.state + ") – יש משימה למשרד"; c = "#b42318"; bad++; }
+    else { s = (r.otp && r.otp.ok ? "… אימת/ה מייל, טרם סיים/ה" : "… נרשם/ה, טרם אימת/ה מייל") + (days >= 2 ? " – " + days + " ימים, כדאי להזכיר" : ""); c = days >= 2 ? "#b54708" : "#555"; open++; }
+    const g = groups[r.group], key = r.tenantId;
+    (by[key] = by[key] || { company: r.company, rows: [] }).rows.push([r.employee, (g.role || "") + " · " + wageOf(g) + " ₪", Utilities.formatDate(new Date(r.at), "Asia/Jerusalem", "dd/MM HH:mm"), s, c]);
+  });
+  const keys = Object.keys(by); if (!keys.length) return "אין נרשמים";
+  const html = '<div dir="rtl" style="font-family:Arial;font-size:14px"><h3>דוח מצב – קליטת עובדים לפי קריאה</h3><p>סה"כ: <b>' + done + "</b> סיימו · <b>" + open + "</b> בתהליך · <b>" + bad + "</b> תקלות</p>" +
+    keys.map(function (t) { const b = by[t]; b.rows.sort(function (a, c) { return a[0] < c[0] ? -1 : 1; });
+      return "<h4>" + esc_(b.company) + "</h4><table border=1 cellpadding=5 style='border-collapse:collapse'><tr><th>עובד</th><th>קישור</th><th>נרשם</th><th>מצב</th></tr>" +
+        b.rows.map(function (x) { return "<tr><td>" + esc_(x[0]) + "</td><td>" + esc_(x[1]) + "</td><td>" + x[2] + '</td><td style="color:' + x[4] + '">' + esc_(x[3]) + "</td></tr>"; }).join("") + "</table>"; }).join("") +
+    "<p style='color:#666'>המסמכים של מי שסיים כבר בתיקיית העובד ובמייל. נוצר אוטומטית.</p></div>";
+  MailApp.sendEmail({ to: OFFICE_EMAIL, subject: "דוח מצב קליטת עובדים – " + done + " סיימו, " + open + " בתהליך" + (bad ? ", " + bad + " תקלות" : ""), htmlBody: html, name: "קליטת עובדים – משרד רו\"ח שניר טרמצ'י" });
+  return done + "/" + open + "/" + bad;
+}
+function installStatusReport() { // אידמפוטנטי
+  if (ScriptApp.getProjectTriggers().some(function (tr) { return tr.getHandlerFunction() === "statusReport"; })) return "exists";
+  ScriptApp.newTrigger("statusReport").timeBased().everyDays(1).atHour(19).inTimezone("Asia/Jerusalem").create(); return "created";
 }
 function installReconcile() { // אידמפוטנטי – לא יוצר טריגר כפול
   if (ScriptApp.getProjectTriggers().some(function (tr) { return tr.getHandlerFunction() === "reconcile"; })) return "exists";

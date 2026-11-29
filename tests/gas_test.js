@@ -50,7 +50,7 @@ function makeEnv(opts = {}) {
     SpreadsheetApp: { create: name => { mkSheet("log"); const ss = { getId: () => "SS", getSheets: () => [sheets["log"]], getSheetByName: n => sheets[n] || null, insertSheet: n => mkSheet(n) }; files.push({ name, folder: "root/קליטת עובדים", ss }); return ss; }, open: f => f.ss },
     MailApp: { getRemainingDailyQuota: () => opts.quota === undefined ? 100 : opts.quota,
       sendEmail: m => { const doc = !!m.attachments; if (doc && opts.failMail && opts.failMail-- > 0) throw new Error("mail-down"); mails.push(m); if (doc && opts.throwAfterMail && opts.throwAfterMail-- > 0) throw new Error("timeout-after-send"); } },
-    ScriptApp: { getProjectTriggers: () => (env._triggers || []).map(h => ({ getHandlerFunction: () => h })), newTrigger: h => ({ timeBased: () => ({ everyHours: () => ({ create: () => { (env._triggers = env._triggers || []).push(h); } }) }) }) },
+    ScriptApp: { getProjectTriggers: () => (env._triggers || []).map(h => ({ getHandlerFunction: () => h })), newTrigger: h => ({ timeBased: () => ({ everyHours: () => ({ create: () => { (env._triggers = env._triggers || []).push(h); } }), everyDays: () => ({ atHour: () => ({ inTimezone: () => ({ create: () => { (env._triggers = env._triggers || []).push(h); } }) }) }) }) }) },
     ContentService: { createTextOutput: t => ({ t, setMimeType() { return JSON.parse(t); } }), MimeType: { JSON: "json" } }
   };
   vm.createContext(env); vm.runInContext(code, env);
@@ -462,6 +462,9 @@ t("R7: יום לילה שאינו ערב מנוחה – עדיין 420", (() => 
   t("קבוצתי: אחרי הגשה – אותו מייל לא נרשם שוב", post(E, { action: "gjoin", groupId: G1, empName: "דנה כהן", empEmail: "dana@example.com" }).err === "used");
   const j3 = post(E, { action: "gjoin", groupId: G1, empName: "יוסי לוי", empEmail: "yossi@example.com" });
   t("קבוצתי: עובד נוסף נרשם באותו קישור", j3.ok && j3.linkId !== j.linkId && JSON.parse(E._state.props["G:" + G1]).joins === 2);
+  const nm = E._state.mails.length, rep = E.statusReport(), rm = E._state.mails.slice(nm);
+  t("3.15: דוח מצב יומי – מייל אחד למשרד: דנה סיימה, יוסי בתהליך, עם השכר", rep === "1/1/0" && rm.length === 1 && rm[0].to === ME && /1 סיימו, 1 בתהליך/.test(rm[0].subject) && /דנה כהן[\s\S]*✓ הגיש/.test(rm[0].htmlBody) && /יוסי לוי[\s\S]*טרם/.test(rm[0].htmlBody) && /45 ₪/.test(rm[0].htmlBody));
+  t("3.15: התקנת הדוח היומי – פעם אחת", E.installStatusReport() === "created" && E.installStatusReport() === "exists");
   E.revokeGroup(G1);
   t("קבוצתי: אחרי ביטול – אין הרשמה חדשה", post(E, { action: "gjoin", groupId: G1, empName: "רון כץ", empEmail: "ron@example.com" }).err === "revoked");
   t("קבוצתי: אחרי ביטול – גם הקישור האישי שנרשם נחסם", post(E, { action: "otp", linkId: j3.linkId }).err === "revoked");

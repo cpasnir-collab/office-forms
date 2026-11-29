@@ -656,6 +656,9 @@ function renderSetup(){
   $$('[name=mode]').forEach(r => r.onchange = modeShow);
   $$("[data-chg]").forEach(el => el.addEventListener("change", () => $(`[data-chgbox="${el.dataset.chg}"]`).classList.toggle("hidden", !el.checked)));
   if(PRESET && PRESET.industry) $("#industry").value = PRESET.industry;
+  // קישור מעסיק מוכן לחתימה: המשרד ממלא מראש מסלול, תפקיד ושכר – המעסיק רק בודק וחותם
+  if(PRESET && PRESET.mode === "casual" && SEND_URL){ const r = $('[name=mode][value=casual]'); if(r){ r.checked = true; r.dispatchEvent(new Event("change", {bubbles:true})); }
+    ["role","wage","manager","workplace"].forEach(k => { if(PRESET[k] && $("#"+k)) $("#"+k).value = PRESET[k]; }); }
   if(PRESET && PRESET.okSig){ $("#industry").disabled = true; $("#collective").disabled = true; if(PRESET.collective) $("#collective").value = PRESET.collective; } // ענף והסכם נעולים לאישור החתום
   $("#app").addEventListener("input", drawChecks);
   $("#app").addEventListener("change", e => { if(e.target.matches("select, input[type=checkbox], input[type=radio], input[type=date]")) drawChecks(); });
