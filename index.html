@@ -124,6 +124,7 @@
   #pdf .att{padding:40px 50px}
   #pdf .att h3{margin:0 0 12px;font-size:16px;color:#15224d}
   #pdf .att img{max-width:694px;max-height:960px;display:block;margin:0 auto;border:1px solid #ddd}
+details.fold{margin:8px 0;border:1px dashed #c9c9c9;border-radius:10px;padding:8px 10px}details.fold>summary{cursor:pointer;color:#1a5fb4;font-weight:600}
 </style>
 </head>
 <body>
@@ -358,6 +359,7 @@ function pensionPara(t, emp){
   return `המעסיק יבטח את העובד בביטוח פנסיוני בקופה שיבחר העובד${pensFund ? ` (נכון למועד החתימה: ${esc(pensFund)})` : ""}, ובהיעדר בחירה – בקופת ברירת מחדל לפי הדין. ${pens === "yes" ? "העובד הצהיר כי יש לו ביטוח פנסיוני קודם; לכן, כקבוע בצו לעובד כזה, הזכאות להפרשות היא ככלל מהיום הראשון לעבודה, וההפקדות יועברו לא יאוחר מתום 3 חודשי עבודה או מתום שנת המס – לפי המוקדם." : pens === "no" ? "העובד הצהיר כי אין לו ביטוח פנסיוני קודם; לכן ההפרשות יחלו במועד הקבוע בצו ההרחבה לביטוח פנסיוני מקיף במשק לעובד כזה – ככלל, בתום 6 חודשי עבודה." : "מועד תחילת ההפרשות ייקבע לפי צו ההרחבה לביטוח פנסיוני מקיף במשק, בהתאם לשאלה אם לעובד יש ביטוח פנסיוני קודם."} ${pAge ? `לפי הצהרת העובד טרם מלאו לו ${pAge} שנים – ההפרשות לא יחלו לפני הגיעו לגיל הזכאות לפי הצו, אלא אם חלה עליו זכאות אחרת.` : ""} תקופות עבודה לפי קריאה נמנות לצורך תקופת ההמתנה לפי הצו. שיעורי ההפרשה: עובד <b>${esc(t.empPct||"6")}%</b>, מעסיק לתגמולים <b>${esc(t.erPct||"6.5")}%</b>, מעסיק לפיצויים <b>${esc(t.sevPct||"6")}%</b>, מהשכר הרגיל.`;
 }
 function casualBody(t, emp){
+  /* גרסה מינימלית: רק מה שחוק הודעה לעובד (סעיף 2) מחייב, ופנסיה לעובד זמני. כל יתר הזכויות – לפי הדין, בלי פירוט. */
   const name = emp && emp.fullName ? esc(emp.fullName) : "<span style='color:#999'>(שם העובד)</span>";
   const id = emp && emp.idNum ? esc(emp.idNum) : "<span style='color:#999'>(ת\"ז)</span>";
   const addr = emp && emp.address ? esc(emp.address) : "";
@@ -370,62 +372,24 @@ function casualBody(t, emp){
     <div><small>העובד</small> <b>${name}</b><br>ת"ז ${id}${addr ? `<br>${addr}` : ""}<br>(להלן: "העובד")</div>
   </div>
   <div>
-  ${H("מהות המסמך")}
-  ${P(`מסמך זה הוא הסכם מסגרת להעסקה לפי קריאה, והוא מהווה גם הודעה לעובד על תנאי עבודתו לפי חוק הודעה לעובד ולמועמד לעבודה (תנאי עבודה ומיון והליכי קבלה לעבודה), התשס"ב-2002. על יחסי העבודה יחולו, בנוסף לאמור כאן, דיני העבודה וצווי ההרחבה הכלליים החלים על המעסיק.`)}
-  ${P(t.collective ? `על העובד חל: <b>${esc(t.collective)}</b>, והוראותיו יחולו על יחסי העבודה. ארגון העובדים: ${esc(t.unionInfo||"")}.` : `לפי הצהרת המעסיק, נכון למועד החתימה הוא אינו חבר בארגון מעסיקים ולא חל על העובד הסכם קיבוצי. אין בכך כדי לגרוע מתחולתו של צו הרחבה או הסדר אחר המחייבים את הצדדים לפי דין.`)}
-
-  ${H("התפקיד ומקום העבודה")}
-  ${P(`העובד יועסק בתפקיד <b>${esc(t.role)}</b>, לפי הוראות המעסיק${t.manager ? ` והממונה הישיר – <b>${esc(t.manager)}</b>` : ` ומי שהוא מינה לכך – <b>${esc(t.signer)}</b>`}.`)}
-  ${P(`מקום העבודה: ${t.workplace ? `<b>${esc(t.workplace)}</b>, או` : ""} המקום שבו מתקיים האירוע או העבודה שאליהם הוזמן העובד, כפי שיימסר לו מראש בכל הזמנה.`)}
-
-  ${H("העבודה לפי קריאה")}
-  ${P(`ההסכם בתוקף מיום <b>${fmtDate(t.start)}</b>. העבודה בפועל מתחילה במשמרת הראשונה שהעובד יעבוד בה.`)}
-  ${P("אין לעובד היקף משרה, ימים או שעות עבודה קבועים. המעסיק יציע לעובד משמרות לפי צורכי העבודה, ויודיע מראש על המועד, השעות המשוערות והמקום. העובד רשאי לקבל או לדחות כל הצעה. משמרת שהעובד אישר – יתייצב אליה בזמן, ויודיע מוקדם ככל האפשר אם נבצר ממנו להגיע.")}
-  ${P("אין בהסכם התחייבות של המעסיק להציע מספר מסוים של משמרות, ואין בו התחייבות של העובד לקבל משמרות.")}
-  ${P("הזכויות שתלויות בוותק, בהיקף או ברציפות – יחושבו לפי העבודה בפועל ולפי הדין. אם בפועל תיווצר עבודה קבועה ורציפה – יחולו הזכויות המגיעות לפי אותה מתכונת, ואין במסמך זה כדי לגרוע מהן.")}
-
-  ${H("שעות עבודה, הפסקות ושעות נוספות")}
-  ${P("שעות העבודה בכל משמרת יירשמו במערכת הנוכחות או בדיווח שיקבע המעסיק, מתחילת המשמרת ועד סיומה. העובד ידווח באופן מלא ומדויק; אסור לדווח עבור עובד אחר. המעסיק ימסור לעובד, לפי בקשתו, את פירוט השעות שנרשמו.")}
-  ${P(`לפי חוק שעות עבודה ומנוחה, התשי"א-1951: יום עבודה רגיל – עד 8 שעות (7 שעות ביום שלפני יום המנוחה, וביום שיש בו שעתיים לפחות בין 22:00 ל-06:00); במשמרת של 6 שעות ומעלה תינתן הפסקה של 45 דקות, מהן 30 רצופות. בהפסקה העובד רשאי לצאת ממקום העבודה; אם יידרש להישאר – ההפסקה תיחשב שעות עבודה ותשולם.`)}
-  ${P("שעות נוספות – רק לפי דרישת המעסיק או באישורו, ובגמול לפי החוק: 125% בעד שתי השעות הנוספות הראשונות ביום, ו-150% בעד כל שעה נוספת שלאחריהן, וכן מעבר ל-42 שעות רגילות בשבוע. עבודה ביום המנוחה השבועי תיעשה רק לפי היתר ותשולם לפי החוק. בין משמרת למשמרת – מנוחה כקבוע בדין.")}
+  ${H("העבודה")}
+  ${P(`מסמך זה הוא הודעה לעובד על תנאי עבודתו לפי חוק הודעה לעובד ולמועמד לעבודה (תנאי עבודה ומיון והליכי קבלה לעבודה), התשס"ב-2002, והסכם מסגרת לעבודה לפי קריאה.`)}
+  ${P(`התפקיד: <b>${esc(t.role)}</b>. הממונה הישיר: <b>${esc(t.manager || t.signer)}</b>.${t.workplace ? ` מקום העבודה: ${esc(t.workplace)}, או המקום שיימסר בהזמנה.` : ""}`)}
+  ${P(`תחילת ההתקשרות: <b>${fmtDate(t.start)}</b>. ההתקשרות אינה לתקופה קצובה.`)}
+  ${P("העובד הוא <b>עובד זמני</b> לפי קריאה: אין לו היקף משרה, ימים או שעות קבועים. המעסיק יציע משמרות לפי הצורך, והעובד רשאי לקבל או לדחות כל הצעה. יום עבודה רגיל – עד 8 שעות. יום המנוחה השבועי – שבת, או יום מנוחה אחר לפי דין.")}
 
   ${H("השכר")}
-  ${P(`בעד כל שעת עבודה בפועל ישולם לעובד <b>שכר שעתי בסך ${esc(t.wage)} ₪ ברוטו</b>, ובכל מקרה לא פחות משכר המינימום לשעה כפי שיעודכן מעת לעת.`)}
-  ${P("השכר משתלם בעד חודש קלנדרי, בהעברה לחשבון הבנק של העובד, לא יאוחר מה-9 בחודש שאחרי החודש שבו עבד. בכל חודש שבו עבד יקבל העובד תלוש שכר כדין.")}
-  ${P(`מהשכר ינוכו מס הכנסה, דמי ביטוח לאומי וביטוח בריאות וכל ניכוי אחר המותר לפי חוק הגנת השכר, התשי"ח-1958.`)}
+  ${P(`<b>${esc(t.wage)} ₪ ברוטו לשעת עבודה בפועל</b>, ובכל מקרה לא פחות משכר המינימום. השכר משולם בעד כל חודש שבו עבד העובד, לחשבון הבנק שלו, עד ה-9 בחודש שאחריו, עם תלוש שכר.`)}
   ${P(`תנאים נוספים: ${esc(t.extras)}`, !!t.extras)}
 
-  ${H("חופשה, מחלה, חגים, הבראה ונסיעות")}
-  ${P(`<b>חופשה שנתית</b> – לפי חוק חופשה שנתית, התשי"א-1951, לפי ימי העבודה בפועל כקבוע בחוק לעובד שאינו עובד במתכונת קבועה; ככל שלא נוצלה – תשולם פדיון חופשה כדין.`)}
-  ${P(`<b>דמי מחלה</b> – לפי חוק דמי מחלה, התשל"ו-1976, בצבירה יחסית לעבודה בפועל ובתנאים הקבועים בחוק.`)}
-  ${P("<b>חגים</b> – לפי צו ההרחבה הכללי ובתנאי הזכאות הקבועים בו (בין היתר ותק של שלושה חודשים, ואי-היעדרות ביום שלפני החג וביום שאחריו ללא הסכמת המעסיק).")}
-  ${P("<b>דמי הבראה</b> – לפי צו ההרחבה, לאחר שנת עבודה, וביחס להיקף העבודה בפועל.")}
-  ${P(`<b>נסיעות</b> – החזר הוצאות נסיעה לעבודה וממנה לפי צו ההרחבה${t.travel ? `: ${esc(t.travel)}` : ", לפי ימי העבודה בפועל"}.`)}
-  ${P("<b>שירות מילואים</b> – זכויות העובד יהיו לפי הדין.")}
-
-  ${H("עובד זמני – פנסיה")}
-  ${P("העובד מועסק כ<b>עובד זמני</b>, לעבודה חד-פעמית או מזדמנת לפי קריאה, ולא כעובד קבוע.")}
+  ${H("תנאים סוציאליים")}
   ${P("בשל אופי ההעסקה לא יבוצעו בעד העובד הפרשות לביטוח פנסיוני. אם ההעסקה תימשך עד למועד שבו קמה לעובד זכאות להפרשות לפי צו ההרחבה לביטוח פנסיוני מקיף במשק – המעסיק יבטח אותו לפי הצו, לרבות הפרשות למפרע ככל שהצו מחייב.")}
-  ${P(`<b>סעיף 14:</b> על הפקדות המעסיק לפיצויים בשיעור 6%, המתחייבות לפי צו ההרחבה לביטוח פנסיוני מקיף במשק, יחול סעיף 14 לחוק פיצויי פיטורים, התשכ"ג-1963, כך שיבואו במקום <b>72%</b> מפיצויי הפיטורים בעד השכר והתקופה שבעדם הופקדו. את היתרה ישלים המעסיק בסיום העבודה, ככל שתקום לעובד זכאות לפיצויי פיטורים לפי הדין.`, false)}
+  ${P("יתר הזכויות – לפי הדין בלבד, ככל שהעובד זכאי להן לפי העבודה בפועל.")}
+  ${P(t.collective ? `חל על העובד: <b>${esc(t.collective)}</b>. ארגון העובדים: ${esc(t.unionInfo||"")}.` : "לפי הצהרת המעסיק, לא חל על העובד הסכם קיבוצי.")}
+  ${P(`אחראי/ת למניעת הטרדה מינית: ${esc(t.harassContact)}.`, !!t.harassContact)}
 
-  ${H("התנהגות, רכוש וסודיות")}
-  ${P("העובד יבצע את עבודתו במסירות ובאדיבות, ישמור על נהלי הבטיחות, השירות והלבוש שנמסרו לו, ועל רכוש המעסיק והלקוחות. ניכוי משכר העובד ייעשה רק כמותר בחוק הגנת השכר.")}
-  ${P("העובד ישמור בסודיות מידע על לקוחות המעסיק, האירועים והמשתתפים בהם, ולא יצלם או יפרסם אותם ברשתות חברתיות ללא אישור. אין באמור כדי להגביל דיווח כדין לרשות מוסמכת.")}
-  ${P("העובד יפעל בכל הקשור לכספים, לקופה, לטיפים ולמלאי לפי נהלי המעסיק, וידווח מיד על חוסר או אי-התאמה. אין בכך כדי להטיל עליו אחריות אוטומטית לחוסרים.", !!t.cash)}
-  ${P("במקום העבודה עשויות להיות מצלמות אבטחה, למטרות ביטחון ובטיחות בלבד, לפי מדיניות שנמסרה לעובד בכתב ולפי הדין.", !!t.cameras)}
-
-  ${H("מניעת הטרדה מינית")}
-  ${P(`המעסיק פועל לפי החוק למניעת הטרדה מינית, התשנ"ח-1998. האחראי/ת לטיפול בתלונות: <b>${esc(t.harassContact)}</b>. אין באמור כדי לגרוע מזכות העובד לפנות לרשויות.`)}
-
-  ${H("סיום ההתקשרות")}
-  ${P(`כל צד רשאי להודיע על סיום ההתקשרות. הודעה מוקדמת, שימוע לפני פיטורים וכל זכות אחרת בסיום – לפי הדין ולפי הוותק וההיקף בפועל, כקבוע בחוק הודעה מוקדמת לפיטורים ולהתפטרות, התשס"א-2001.`)}
-  ${P("בסיום ישולמו לעובד כל הזכויות המגיעות לו לפי הדין, וימסרו לו תלוש גמר חשבון, מכתב שחרור לקופה וטופס 161 ככל שנדרש. העובד יחזיר ציוד ובגדי עבודה שקיבל; אין בכך כדי לעכב תשלום שכר.")}
-
-  ${H("הצהרות העובד וכללי")}
-  ${P("העובד מצהיר כי הפרטים שמסר נכונים ומלאים. שינוי בפרטי טופס 101 (מצב משפחתי, ילדים, כתובת, עבודה נוספת) – יודיע בתוך 7 ימים, כנדרש בתקנות מס הכנסה; שינוי בחשבון הבנק – בהקדם.")}
-  ${P("אין במסמך זה כדי לגרוע מזכות המוקנית לעובד לפי דין, צו הרחבה, הסכם קיבוצי או הסדר אחר המחייב את הצדדים; במקרה של סתירה – תחול ההוראה המחייבת. שינוי בתנאים יימסר לעובד בהודעה בכתב כדין.")}
-  ${P("העובד מאשר כי קרא את המסמך, הבין אותו והסכים לו. המסמך נחתם בחתימה אלקטרונית (ציור חתימה על המסך; אין זו חתימה אלקטרונית מאובטחת או מאושרת). עותק חתום יימסר לעובד.")}
-  <p style="margin-top:10px"><b>ולראיה באו הצדדים על החתום.</b></p></div>`;
+  <p style="margin-top:10px">העובד מאשר כי קרא את המסמך והסכים לו, וכי הפרטים שמסר נכונים. המסמך נחתם בחתימה אלקטרונית (ציור חתימה על המסך).</p>
+  <p><b>ולראיה באו הצדדים על החתום.</b></p></div>`;
 }
 function fundNotice(t, empName, empId){
   return `<div class="doc">
@@ -780,7 +744,7 @@ let T = null, E = {}, F = {}, sigE = null, ATT = [], VT = "", NEED_OTP = false, 
 const DOC_ID = Array.from(crypto.getRandomValues(new Uint8Array(5)), b => b.toString(16).padStart(2,"0")).join("").toUpperCase();
 const MODE = () => (T && T.mode === "change") ? "change" : (T && T.mode === "casual") ? (T.f101 === "paper" ? "cpaper" : "casual") : (T && T.f101 === "michpal") ? "michpal" : (T && T.f101 === "paper") ? "paper" : "print";
 const STEPS = () => ({change:["פרטים","אישור השינוי","שליחה"], michpal:["פרטים","הסכם עבודה","שליחה"], paper:["פרטים","הסכם עבודה","שליחה"], print:["פרטים","הסכם עבודה","טופס 101","צילומים ושליחה"],
-  casual:["פרטים","תנאי העסקה","טופס 101","צילומים ושליחה"], cpaper:["פרטים","תנאי העסקה","שליחה"]})[MODE()];
+  casual:["פרטים","טופס 101","צילומים ושליחה"], cpaper:["פרטים","תנאי העסקה","שליחה"]})[MODE()];
 const HAS101 = md => md === "print" || md === "casual";      // טופס 101 ממולא בדף
 const PAPER101 = md => md === "paper" || md === "cpaper";   // 101 רשמי על נייר מול המעסיק
 const AGR_STEP = () => T && T.mode === "casual" ? "תנאי העסקה" : "הסכם עבודה";
@@ -882,8 +846,8 @@ function renderWelcome(){
   <div class="card">
     <ul class="list">
       <li><span>1️⃣</span><div><b>פרטים אישיים וחשבון בנק</b><br><span class="note">לאן להעביר את המשכורת</span></div></li>
-      <li><span>2️⃣</span><div><b>${md === "casual" ? "תנאי ההעסקה" : "הסכם העבודה"}</b><br><span class="note">קוראים וחותמים באצבע</span></div></li>
-      ${HAS101(md) ? `<li><span>3️⃣</span><div><b>טופס 101</b><br><span class="note">הטופס שקובע כמה מס ינוכה לך. ממלאים כאן עם הסברים, ואת החתימה עושים על הטופס המודפס במקום העבודה.</span></div></li>` : `<li><span>3️⃣</span><div><b>טופס 101</b><br><span class="note">תקבל/י בנפרד הודעה מפורטל מיכפל למילוי וחתימה דיגיטלית.</span></div></li>`}
+      ${md === "casual" ? `<li><span>2️⃣</span><div><b>טופס 101</b><br><span class="note">כמה מס ינוכה לך – שאלות קצרות</span></div></li><li><span>3️⃣</span><div><b>צילום ת"ז וחתימה אחת</b><br><span class="note">בסוף רואים את תנאי העבודה בקצרה וחותמים באצבע</span></div></li>` : `<li><span>2️⃣</span><div><b>הסכם העבודה</b><br><span class="note">קוראים וחותמים באצבע</span></div></li>`}
+      ${md === "casual" ? "" : HAS101(md) ? `<li><span>3️⃣</span><div><b>טופס 101</b><br><span class="note">הטופס שקובע כמה מס ינוכה לך. ממלאים כאן עם הסברים, ואת החתימה עושים על הטופס המודפס במקום העבודה.</span></div></li>` : `<li><span>3️⃣</span><div><b>טופס 101</b><br><span class="note">תקבל/י בנפרד הודעה מפורטל מיכפל למילוי וחתימה דיגיטלית.</span></div></li>`}
     </ul>
     <div class="help">💡 כדאי להכין: ${HAS101(md) ? "<b>תעודת זהות עם ספח</b> (לצילום), ו" : ""}פרטי חשבון הבנק.</div>
   </div>${privacyCard()}`;
@@ -897,7 +861,7 @@ function privacyCard(){
   return `<div class="card"><h2>🔒 איך משתמשים בפרטים שלך</h2>
     <ul class="list" style="font-size:14px">
       <li><span>👤</span><div><b>מי מקבל:</b> המעסיק – ${esc(T.company)}, ${esc(T.address)} (האחראי על המידע), ו${CPA_NAME} שמכין את השכר מטעמו. ${SEND_URL ? "המסמכים עוברים ונשמרים בשירותי Google (דרייב ומייל) של המשרד, כספק שירות." : "המסמכים נשלחים במייל או בשיתוף מהטלפון שלך."}</div></li>
-      <li><span>🎯</span><div><b>למה:</b> ${chg ? "תיעוד שקיבלת את ההודעה על השינוי." : "הסכם העבודה, תשלום השכר לחשבון שלך, חישוב מס הכנסה וביטוח לאומי, הפרשות לפנסיה ודיווחים לרשויות ולקופות."}</div></li>
+      <li><span>🎯</span><div><b>למה:</b> ${chg ? "תיעוד שקיבלת את ההודעה על השינוי." : (MODE() === "casual" ? "ההודעה על תנאי העבודה" : "הסכם העבודה") + ", תשלום השכר לחשבון שלך, חישוב מס הכנסה וביטוח לאומי, הפרשות לפנסיה ודיווחים לרשויות ולקופות."}</div></li>
       <li><span>⚖️</span><div><b>חובה או רשות:</b> ${chg ? "שם ות\"ז – כדי לזהות אותך. המייל – רשות." : (HAS101(MODE()) ? "פרטי טופס 101 וצילום ת\"ז נמסרים לפי פקודת מס הכנסה ותקנותיה; בלעדיהם ינוכה מס מרבי. " : "טופס 101 ימולא בנפרד, ולא בדף הזה. ") + "פרטים אישיים וכתובת – לחוזה ולדיווח לרשויות. פרטי בנק – כדי לשלם שכר. " + (T.mode === "casual" ? "" : "שאלת הפנסיה – כדי לקבוע את מועד ההפרשות. ") + "המייל – רשות."}</div></li>
       <li><span>📤</span><div><b>למי עוד מועבר:</b> רק כנדרש לפי דין – רשות המסים, ביטוח לאומי וקופת הפנסיה.</div></li>
       <li><span>🗂️</span><div><b>הזכויות שלך:</b> לעיין במידע ולבקש לתקן אותו – מול ${esc(T.signer)}${T.ephone ? ` (${esc(T.ephone)})` : ""} או המשרד (<span dir="ltr">${CPA_EMAIL}</span>).</div></li>
@@ -909,7 +873,7 @@ function renderDetails(){
   window.scrollTo(0,0);
   header(T.company, "פרטים אישיים", "כפי שמופיעים בתעודת הזהות");
   const chg = MODE() === "change";
-  dock(`<button class="btn wide" type="button" id="next">${chg ? "המשך להודעה ←" : T.mode === "casual" ? "המשך לתנאי ההעסקה ←" : "המשך להסכם ←"}</button>`);
+  dock(`<button class="btn wide" type="button" id="next">${chg ? "המשך להודעה ←" : T.mode === "casual" ? "המשך לטופס 101 ←" : "המשך להסכם ←"}</button>`);
   $("#app").innerHTML = stepOf("פרטים") + `
   <div class="card">
     <h2>👤 מי את/ה</h2>
@@ -975,7 +939,7 @@ function renderDetails(){
     ["first","last","idNum","birth","phone","email","street","house","city","zip","bank","branch","account"].forEach(i => E[i] = $("#"+i).value.trim());
     E.idNum = E.idNum.padStart(9,"0"); E.gender = rv("gender");
     E.bankName = bankName(E.bank); E.branchName = branchName(E.bank, E.branch);
-    renderAgreement();
+    if(MODE() === "casual") render101(); else renderAgreement();   // עובד זמני: בלי שלב הסכם – חתימה אחת בסוף
   };
 }
 
@@ -1074,24 +1038,27 @@ function render101(){
     $("#next").onclick = () => { T = Object.assign({}, T, {f101:"paper"}); renderSend(); }; return; } // לא מיכפל: 101 רשמי על נייר מול המעסיק, ומסומן במייל ובשרת
   header(T.company, "טופס 101 – כרטיס עובד", `לשנת המס ${Y} · קובע כמה מס ינוכה מהמשכורת`);
   dock(`<button class="btn sec" type="button" id="back">→ חזרה</button><button class="btn" type="button" id="next" style="flex:2">המשך לסיום ←</button>`);
-  $("#app").innerHTML = stepOf("טופס 101") + `
+  const CS = MODE() === "casual";   // עובד זמני: 101 בדף אחד קצר – רק החובה פתוח, השאר מקופל
+  const fold = (summary, html) => CS ? `<details class="fold"><summary>${summary}</summary>${html}</details>` : html;
+  $("#app").innerHTML = stepOf("טופס 101") + (CS ? `<div class="card"><div class="help">💡 4 שאלות קצרות. מה שמקופל – רק אם רלוונטי לך. בלי טופס 101 מנכים מס מקסימלי.</div></div>` : `
   <div class="card"><div class="warn">✍️ את טופס 101 ממלאים כאן. בסוף תאשר/י שהחתימה שלך מההסכם תיכנס גם לטופס 101 – אין צורך לחתום שוב.</div></div>
   <div class="card">
     <div class="help">💡 <b>למה זה חשוב?</b> לפי הטופס המעסיק יודע לאילו הקלות במס את/ה זכאי/ת. בלי טופס 101 חתום מנכים מס מקסימלי. ענה/י בכנות – אם משהו לא ברור, אפשר לשאול את המעסיק או את משרד רואה החשבון.</div>
   </div>
+`)+`
 
   <div class="card">
     <h2><span class="n">ב</span>מצב אישי</h2>
     <label class="req">מצב משפחתי</label>
     ${radio("marital",[["רווק/ה","רווק/ה"],["נשוי/אה","נשוי/אה"],["גרוש/ה","גרוש/ה"],["אלמן/ה","אלמן/ה"],["פרוד/ה","פרוד/ה"]],F.marital||"")}
     <p class="note">פרוד/ה – חובה לצרף אישור פקיד שומה.</p>
-    <label class="req">תושב/ת ישראל</label>${radio("israeli",[["כן","כן"],["לא","לא"]],F.israeli||"כן")}
+    ${fold("תושבות, קיבוץ, קופת חולים, עלייה – רק אם צריך לשנות", `<label class="req">תושב/ת ישראל</label>${radio("israeli",[["כן","כן"],["לא","לא"]],F.israeli||"כן")}
     <label>חבר/ת קיבוץ או מושב שיתופי</label>
     <select id="kibbutz"><option value="לא">לא</option><option value="מועברות">כן – ההכנסות ממעסיק זה מועברות לקיבוץ</option><option value="לא מועברות">כן – ההכנסות ממעסיק זה אינן מועברות לקיבוץ</option></select>
     <div class="row">
       <div><label>קופת חולים</label><select id="hmo"><option value="">בחר/י</option><option>כללית</option><option>מכבי</option><option>מאוחדת</option><option>לאומית</option><option value="אין">לא חבר/ה</option></select></div>
       <div><label>תאריך עלייה (רק לעולים)</label><input id="aliyah" type="date"></div>
-    </div>
+    </div>`)}
   </div>
 
   <div class="card">
@@ -1105,7 +1072,7 @@ function render101(){
     </div>
   </div>
 
-  <div class="card">
+  <div class="card ${CS ? "hidden" : ""}">
     <h2><span class="n">ד</span>ההכנסה מהעבודה הזו</h2>
     ${T.mode === "casual" ? `<div class="help">סומן: <b>שכר עבודה (עובד יומי)</b> – עובד זמני.</div><input type="hidden" id="incType" value="שכר עבודה (עובד יומי)">` : `<div class="help">ברוב המקרים: <b>משכורת חודש</b>. "משרה נוספת" – אם יש לך עבודה עיקרית אחרת.</div>
     <select id="incType"><option>משכורת חודש</option><option>משכורת בעד משרה נוספת</option><option>משכורת חלקית</option><option>שכר עבודה (עובד יומי)</option><option>קצבה</option><option>מלגה</option></select>`}
@@ -1142,18 +1109,18 @@ function render101(){
 
   <div class="card">
     <h2><span class="n">ח</span>הקלות במס שמגיעות לך</h2>
-    <div class="help">סמן/י רק מה שנכון לך. <b>על כל הקלה צריך אישור</b> – את האישורים מצלמים בשלב הבא.</div>
+    ${fold("יש לך הקלה במס? חייל/ת משוחרר/ת, יישוב מזכה, עולה, תואר, ילדים – לחץ/י לפתוח", `<div class="help">סמן/י רק מה שנכון לך. <b>על כל הקלה צריך אישור</b> – את האישורים מצלמים בשלב הבא.</div>
     ${CREDITS.map(([k,n,t,h]) => `<label class="opt"><input type="checkbox" data-cr="${k}"><span class="t"><b>${n}.</b> ${t}${h?`<small>${h}</small>`:""}</span></label>
       ${k==="c3" ? `<div class="sub hidden" data-for="c3"><div class="row"><div><label>שם היישוב</label><input id="c3town"></div><div><label>תושב/ת מתאריך</label><input id="c3from" type="date"></div></div></div>` : ""}
       ${k==="c4" ? `<div class="sub hidden" data-for="c4"><div class="row"><div><label>תאריך עלייה</label><input id="c4from" type="date"></div><div><label>לא הייתה לי הכנסה בישראל עד</label><input id="c4noinc" type="date"></div></div></div>` : ""}
       ${k==="c11" ? `<div class="sub hidden" data-for="c11"><label>מספר הילדים</label><input id="c11n" inputmode="numeric"></div>` : ""}
       ${k==="c14" ? `<div class="sub hidden" data-for="c14"><div class="row"><div><label>תחילת השירות</label><input id="c14s" type="date"></div><div><label>סיום השירות</label><input id="c14e" type="date"></div></div><p class="note" id="c14note"></p></div>` : ""}
-      ${k==="c16" ? `<div class="sub hidden" data-for="c16"><label>ימי מילואים בשנת המס הקודמת</label><input id="c16d" inputmode="numeric"></div>` : ""}`).join("")}
+      ${k==="c16" ? `<div class="sub hidden" data-for="c16"><label>ימי מילואים בשנת המס הקודמת</label><input id="c16d" inputmode="numeric"></div>` : ""}`).join("")}`)}
   </div>
 
   <div class="card">
     <h2><span class="n">ט</span>תיאום מס</h2>
-    <div class="help">רלוונטי רק אם עבדת השנה במקום אחר או שיש לך הכנסה נוספת. אם לא – בחר/י "לא רלוונטי".</div>
+    ${fold("עבדת השנה במקום נוסף? (תיאום מס) – לחץ/י לפתוח", `<div class="help">רלוונטי רק אם עבדת השנה במקום אחר או שיש לך הכנסה נוספת. אם לא – בחר/י "לא רלוונטי".</div>
     ${radio("coord",[["none","לא רלוונטי"],["noinc","לא הייתה לי הכנסה השנה עד עכשיו"],["more","יש לי הכנסות נוספות"],["approved","יש לי אישור תיאום מפקיד השומה"]],"")}
     <p class="note" id="noincNote" style="display:none">יש לצרף הוכחה (למשל אישור שהייה בחו"ל או אישור מחלה). דמי לידה ודמי אבטלה הם הכנסה.</p>
     <div id="coordBox" class="hidden">
@@ -1161,7 +1128,7 @@ function render101(){
         <div class="row"><div><label>שם המעסיק/המשלם</label><input id="co${i}n"></div><div><label>כתובת</label><input id="co${i}a"></div></div>
         <div class="row3"><div><label>תיק ניכויים</label><input id="co${i}d" inputmode="numeric" maxlength="9"></div><div><label>סוג</label><select id="co${i}t"><option value="">—</option><option>עבודה</option><option>קצבה</option><option>מלגה</option><option>אחר</option></select></div><div><label>הכנסה חודשית ₪</label><input id="co${i}m" inputmode="decimal"></div></div>
         <label>המס שנוכה ₪ (לפי התלושים)</label><input id="co${i}x" inputmode="decimal"></div>`).join("")}
-    </div>
+    </div>`)}
   </div>`;
 
   // restore & wire
@@ -1184,7 +1151,7 @@ function render101(){
     const months = (Y - Number(e.slice(0,4)))*12 + (12 - Number(e.slice(5,7)));
     el.innerHTML = months > 36 ? "⚠️ הזיכוי ניתן ל-36 חודשים מהחודש שאחרי השחרור. לפי התאריך, נראה שהתקופה הסתיימה לפני שנת המס – כדאי לבדוק לפני שמסמנים." : ""; };
   $("#c14e").addEventListener("change", c14chk); c14chk();
-  $("#back").onclick = () => { collect101(); renderAgreement(); };
+  $("#back").onclick = () => { collect101(); if(MODE() === "casual") renderDetails(); else renderAgreement(); };
   $("#next").onclick = async () => {
     if(!rv("marital")) return toast("יש לבחור מצב משפחתי");
     if(!rv("hasKids")) return toast("יש לסמן אם יש לך ילדים מתחת לגיל 19");
@@ -1263,8 +1230,14 @@ function renderAttach(){
   <div class="card">
     <h2>✅ הצהרה</h2>
     <label class="opt"><input type="checkbox" id="decl"><span class="t">אני מצהיר/ה כי הפרטים שמסרתי בטופס זה מלאים ונכונים. ידוע לי שהשמטה או מסירת פרטים לא נכונים הן עבירה על פקודת מס הכנסה. אני מתחייב/ת להודיע למעסיק על כל שינוי בפרטים בתוך שבוע.</span></label>
-    <label class="opt"><input type="checkbox" id="sig101"><span class="t">אני מאשר/ת שהחתימה שלי מההסכם תיכנס לטופס 101 (חלק י') כחתימתי על ההצהרה.</span></label>
-    ${E.sig ? `<img src="${E.sig}" alt="החתימה שלך" style="max-width:220px;height:60px;object-fit:contain;border:1px dashed #bbb;border-radius:8px;background:#fff">` : ""}
+    ${MODE() === "casual" ? `<div class="box" style="margin:8px 0;font-size:14px"><b>תנאי העבודה שלך בקצרה</b> (הודעה לעובד לפי חוק)
+      <p>${esc(T.company)} · <b>${esc(T.role)}</b> · <b>${esc(T.wage)} ₪ לשעה</b> ברוטו · עובד זמני לפי קריאה, בלי היקף קבוע · תשלום עד ה-9 בחודש שאחרי · בלי הפרשות לפנסיה (עד זכאות לפי צו ההרחבה).</p>
+      <details><summary>הנוסח המלא</summary>${casualBody(T, {fullName:`${E.first} ${E.last}`, idNum:E.idNum, address:`${E.street} ${E.house}, ${E.city}`})}</details></div>
+    <label class="req">החתימה שלך (על טופס 101 ועל קבלת ההודעה)</label>
+    <canvas class="sig" id="sig1"></canvas>
+    <div class="btns"><button class="btn sec" type="button" id="sig1Clear">ניקוי</button></div>
+    <input type="checkbox" id="sig101" checked hidden>` : `<label class="opt"><input type="checkbox" id="sig101"><span class="t">אני מאשר/ת שהחתימה שלי מההסכם תיכנס לטופס 101 (חלק י') כחתימתי על ההצהרה.</span></label>`}
+    ${E.sig && MODE() !== "casual" ? `<img src="${E.sig}" alt="החתימה שלך" style="max-width:220px;height:60px;object-fit:contain;border:1px dashed #bbb;border-radius:8px;background:#fff">` : ""}
   </div>`;
   const draw = () => { $$("[data-list]").forEach(box => { const kind = box.dataset.list;
       box.innerHTML = ATT.map((a,i) => a.kind===kind ? `<div class="filechip"><span>🖼️ ${esc(a.name)}</span><button type="button" data-rm="${i}">הסר</button></div>` : "").join(""); });
@@ -1278,6 +1251,8 @@ function renderAttach(){
   (F.later||[]).forEach(k => { const el = $(`[data-later="${k}"]`); if(el) el.checked = true; });
   draw();
   $("#back").onclick = render101;
+  const pad1 = MODE() === "casual" ? sigPad($("#sig1")) : null;
+  if(pad1) $("#sig1Clear").onclick = () => pad1.clear();
   $("#next").onclick = () => {
     const has = k => ATT.some(a => a.kind === k);
     F.noTz = $("#noTz").checked;
@@ -1288,7 +1263,9 @@ function renderAttach(){
     F.pendingDocs = F.later.filter(k => !has(k)).map(k => needs[Number(k.split(":")[1])]);
     if(F.pendingDocs.length) F.complex = (F.complex||[]).filter(x => !x.startsWith("אסמכתאות חסרות")).concat("אסמכתאות חסרות: " + F.pendingDocs.join(", "));
     if(!$("#decl").checked){ $("#decl").closest(".opt").scrollIntoView({behavior:"smooth",block:"center"}); return toast("יש לסמן את ההצהרה"); }
-    if(!$("#sig101").checked){ $("#sig101").closest(".opt").scrollIntoView({behavior:"smooth",block:"center"}); return toast("יש לאשר את החתימה על טופס 101"); }
+    if(pad1){ if(pad1.isEmpty()){ $("#sig1").scrollIntoView({behavior:"smooth",block:"center"}); return toast("חסרה חתימה"); }
+      E.sig = pad1.data(); E.signedAt = nowStamp(); }
+    else if(!$("#sig101").checked){ $("#sig101").closest(".opt").scrollIntoView({behavior:"smooth",block:"center"}); return toast("יש לאשר את החתימה על טופס 101"); }
     F.sig101 = true; F.sig101At = nowStamp();
     trimSig(E.sig).then(src => { F.sig101Src = src; renderSend(); }, () => { F.sig101Src = E.sig; renderSend(); });
   };
@@ -1417,7 +1394,7 @@ function sigBlock(){
 function agreementPages(){
   const name = `${E.first} ${E.last}`;
   if(T.mode === "casual") return `<div class="doc">
-    <div class="dh"><div><div class="t">תנאי העסקה – עבודה לפי קריאה</div><div class="s">הסכם מסגרת והודעה לעובד על תנאי עבודה · נחתם דיגיטלית · גרסה ${AGR_VER} · מזהה מסמך ${DOC_ID}</div></div><div class="c">${esc(T.company)}</div></div>
+    <div class="dh"><div><div class="t">תנאי העסקה – עבודה לפי קריאה</div><div class="s">הודעה לעובד על תנאי עבודה · נחתם דיגיטלית · גרסה ${AGR_VER} · מזהה מסמך ${DOC_ID}</div></div><div class="c">${esc(T.company)}</div></div>
     <div class="box"><table class="kv">
       <tr><td class="k">תפקיד</td><td>${esc(T.role)}</td><td class="k">בתוקף מ</td><td>${fmtDate(T.start)}</td></tr>
       <tr><td class="k">שכר</td><td>${wageLine(T)}</td><td class="k">היקף</td><td>לפי קריאה – בלי היקף קבוע</td></tr>
@@ -1463,7 +1440,7 @@ function cover101(){
   return `<div class="doc">
     <div class="dh"><div><div class="t">טופס 101</div><div class="s">מזהה ${DOC_ID} · הוכן על סמך הצהרת העובד בטופס המקוון</div></div><div class="c">${esc(T.company)}</div></div>
     <div class="box"><b>הוראות למעסיק:</b>
-      <p>1. העובד/ת ${esc(E.first)} ${esc(E.last)} חתם/ה בחלק י' (עמוד 2): החתימה מההסכם נכנסה לטופס באישורו/ה, ${esc(F.sig101At||"")}.</p>
+      <p>1. העובד/ת ${esc(E.first)} ${esc(E.last)} חתם/ה בחלק י' (עמוד 2): ${MODE() === "casual" ? "חתימה על המסך" : "החתימה מההסכם נכנסה לטופס באישורו/ה"}, ${esc(F.sig101At||"")}.</p>
       <p>2. לשמור את הקובץ בתיק העובד, כולל האישורים שבסופו. עותק – ל${CPA_NAME}.</p>
       <p>3. טופס 101 ממולא מחדש בתחילת כל שנת מס, ובכל שינוי בפרטים.</p>
     </div>
