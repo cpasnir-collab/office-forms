@@ -164,7 +164,10 @@ function checkTerms(t, ctx){
   if(on > MINW_KNOWN_UNTIL) err.push(`מועד התחולה (${fmtDate(on)}) אחרי ${fmtDate(MINW_KNOWN_UNTIL)} – טבלת שכר המינימום בכלי עוד לא עודכנה לתקופה זו. יש לפנות למשרד.`);
   if(mw && numOk(t.wage)){
     const regH = plan.workDays ? Math.min(plan.regular, FULL_WEEK) : Math.min(w || FULL_WEEK, FULL_WEEK);
-    if(t.wageType === "monthly"){ const min = Math.round(mw.m * regH / FULL_WEEK * 100)/100; if(wage < min) err.push(`השכר החודשי (${wage} ₪) נמוך משכר המינימום היחסי להיקף (${min} ₪ ל-${fmtH(regH)} שעות רגילות, לפי ${mw.m} ₪ למשרה מלאה מ-${fmtDate(mw.from)}; מקור: ${MINW_SRC}).`); }
+    if(t.wageType === "monthly"){ const min = Math.round(mw.m * regH / FULL_WEEK * 100)/100; if(wage < min){ const msg = `השכר החודשי (${wage} ₪) נמוך משכר המינימום היחסי להיקף (${min} ₪ ל-${fmtH(regH)} שעות רגילות, לפי ${mw.m} ₪ למשרה מלאה מ-${fmtDate(mw.from)}; מקור: ${MINW_SRC})`;
+      // שכר בסיס + בונוסים/עמלות: לא חוסם. בכל חודש הבסיס + הבונוסים צריכים להגיע לפחות למינימום, ואם לא – המעסיק משלים.
+      if(String(t.commission||"").trim()) warn.push(`${msg}. נרשמו בונוסים/עמלות – בכל חודש השכר הרגיל יחד עם הבונוסים חייב להגיע לפחות ל-${min} ₪; בחודש שלא – המעסיק משלים את ההפרש בתלוש.`);
+      else err.push(`${msg}. אם העובד מקבל בנוסף בונוסים או עמלות – רשום/רשמי אותם בשדה "עמלות / בונוסים" והבדיקה תהפוך לאזהרה.`); } }
     else if(wage < mw.h) err.push(`השכר השעתי (${wage} ₪) נמוך משכר המינימום לשעה (${mw.h} ₪ מ-${fmtDate(mw.from)}; מקור: ${MINW_SRC}).`);
   }
   // גמול שעות נוספות גלובלי – חייב סכום, והסכום לא נמוך מהגמול המינימלי על השעות
