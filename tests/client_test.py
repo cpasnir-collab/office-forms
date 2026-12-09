@@ -37,7 +37,9 @@ async def employer(pg, mode="new", f101="print", wage="40", sev="6", days=True, 
             if k == "wage" and isinstance(v, tuple): vals["prev_wage"] = v[0]; await pg.select_option("#prev_wageType", v[1])
             else: vals["prev_"+k] = v
     if extra: vals.update(extra)
-    for k,v in vals.items(): await pg.fill("#"+k, v)
+    for k,v in vals.items():
+        if k == "ownerEmail" and await pg.evaluate("document.querySelector('#ownerEmail').readOnly"): continue  # מייל המעסיק נעול כשיש הרשאה מהמשרד
+        await pg.fill("#"+k, v)
     if await pg.locator("#empEmail").count() and "empEmail" not in vals: await pg.fill("#empEmail", "worker@example.com")
     if days: await pg.click("#fillWeek")
     if weekly: await pg.fill("#weeklyHours", weekly)
@@ -490,6 +492,7 @@ async def main():
             await employer(pg); link = await make_link(pg)
             check("G-30: במצב שרת, בלי טוקן מעסיק – אין קישור", not link and not reg)
             await employer(pg, pre=preset({"tok":"TESTTOK"})); link = await make_link(pg)
+            check("מייל המעסיק נעול כשיש הרשאה מהמשרד", await pg.evaluate("document.querySelector('#ownerEmail').readOnly"))
             check("G-28/29: קישור אטום (#r=, 32 תווים) והתנאים נשמרו בשרת", "#r=" in link and len(link.split("#r=")[1]) == 32 and len(reg) == 1 and reg[0]["terms"]["wage"] == "40" and "tok" not in reg[0]["terms"])
             check("G-28: אין תנאים בתוך הקישור", "#k=" not in link and len(link) < 120)
             check("OTP: מייל העובד נשלח לשרת בתנאים", reg[0]["terms"].get("empEmail") == "worker@example.com")

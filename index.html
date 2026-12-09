@@ -184,7 +184,7 @@ function validId(id){
   for(let i=0;i<9;i++){ let n = Number(id[i]) * ((i%2)+1); sum += n>9 ? n-9 : n; }
   return sum % 10 === 0;
 }
-function toast(msg){ const el = $("#toast"); el.textContent = msg; el.style.display = "block"; clearTimeout(el._t); el._t = setTimeout(() => el.style.display = "none", 4200); }
+function toast(msg){ const el = $("#toast"); el.textContent = msg; el.style.display = "block"; clearTimeout(el._t); el._t = setTimeout(() => el.style.display = "none", Math.max(4200, String(msg).length * 70)); }
 function bad(id, msg){ const el = $("#"+id); if(el){ el.classList.add("bad"); el.scrollIntoView({behavior:"smooth",block:"center"}); el.addEventListener("input", () => el.classList.remove("bad"), {once:true}); el.addEventListener("change", () => el.classList.remove("bad"), {once:true}); } toast(msg); return false; }
 function header(kick, h, sub){ $("#kick").textContent = kick; $("#hdr").textContent = h; $("#sub").textContent = sub; }
 function progress(step, total, label){ return `<div class="progress"><div class="lbl"><b>${label}</b><span>שלב ${step} מתוך ${total}</span></div><div class="bar"><i style="width:${Math.round(step/total*100)}%"></i></div></div>`; }
@@ -487,7 +487,7 @@ function renderSetup(){
       <div><label class="req">שם החותם מטעם המעסיק</label><input id="signer" value="${esc(saved.signer||"")}"></div>
       <div><label class="req">ממונה ישיר (שם או תפקיד)</label><input id="manager" placeholder="מי נותן לעובד הוראות בפועל"></div>
     </div>
-    <label class="req">המייל שלך – לכאן יגיעו המסמכים החתומים</label><input id="ownerEmail" type="email" inputmode="email" value="${esc(saved.ownerEmail||"")}" placeholder="name@example.com">
+    <label class="req">המייל שלך – לכאן יגיעו המסמכים החתומים</label><input id="ownerEmail" type="email" inputmode="email" value="${esc(saved.ownerEmail||"")}" placeholder="name@example.com"${PRESET && PRESET.tok ? ` readonly style="background:#f3f5fa"` : ""}>${PRESET && PRESET.tok ? `<p class="note">המייל קבוע לפי ההרשאה מהמשרד. לשינוי – פנה/י למשרד.</p>` : ""}
     <p class="note">עותק נשלח גם ל${CPA_NAME} (${CPA_EMAIL}).</p>
     <label class="req">האחראי/ת לטיפול בתלונות על הטרדה מינית</label><input id="harassContact" value="${esc(saved.harassContact||"")}" placeholder="שם ודרך יצירת קשר (טלפון או מייל)">
     <p class="note">חובה לפי החוק למניעת הטרדה מינית. מעסיק של יותר מ-25 עובדים חייב גם בתקנון.</p>
@@ -616,7 +616,7 @@ function renderSetup(){
   const v = id => ($("#"+id)||{value:""}).value.trim();
   const collect = () => {
     const t = {
-      v:3, mode:rv("mode"), f101:rv("mode")==="change" ? "" : rv("f101"), ownerEmail:v("ownerEmail"), empName:v("empName"), empEmail:SEND_URL ? v("empEmail").trim().toLowerCase() : "",
+      v:3, mode:rv("mode"), f101:rv("mode")==="change" ? "" : rv("f101"), ownerEmail:(PRESET && PRESET.tok && PRESET.ownerEmail) || v("ownerEmail"), empName:v("empName"), empEmail:SEND_URL ? v("empEmail").trim().toLowerCase() : "",
       company:v("company"), companyId:v("companyId"), deductions:v("deductions"), ephone:v("ephone"), address:v("address"), industry:v("industry"), collective:v("collective"),
       signer:v("signer"), manager:v("manager"), harassContact:v("harassContact"),
       role:v("role"), start:rv("mode")==="change" ? v("origStart") : v("start"), weeklyHours:v("weeklyHours"), restDay:v("restDay"), probation:rv("mode")==="change" ? "" : v("probation"),
@@ -703,7 +703,16 @@ function renderSetup(){
       try{
         const r = await fetch(SEND_URL, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, body:JSON.stringify({app:"office-forms-v2", action:"register", linkId:t.linkId, ownerEmail:t.ownerEmail, tok, terms:t})});
         const j = await r.json(); if(!j || !j.ok) throw new Error(j && j.err || "register");
-      }catch(e){ return toast("השרת לא אישר את יצירת הקישור (" + (e.message||"שגיאה") + "). פנה/י למשרד."); }
+      }catch(e){
+        const c = String(e.message||""), M = {
+          "not-authorized":"ההרשאה בקישור שלך מהמשרד לא בתוקף. פתח/י את הקישור העדכני שהמשרד שלח לך (לא קישור ישן או מועתק), ונסה/י שוב.",
+          "emp-email":"מייל העובד חייב להיות המייל של העובד עצמו – לא המייל שלך ולא של המשרד.",
+          "not-approved":"התנאים מחייבים אישור משרד (ענף, הפסקות או לילה). פנה/י למשרד.",
+          "rate":"היו יותר מדי ניסיונות בזמן קצר. נסה/י שוב בעוד כמה דקות.",
+          "version":"הדף התעדכן. רענן/י את הדף ונסה/י שוב."};
+        const msg = M[c] || (c.startsWith("schema:version") ? M.version : "");
+        return toast(msg ? msg + " (" + c + ")" : "השרת לא אישר את יצירת הקישור (" + (c||"שגיאה") + "). פנה/י למשרד.");
+      }
       frag = (cs ? "#g=" : "#r=") + t.linkId;
     } else frag = await packLink(t);
     const url = location.origin + location.pathname + frag;
