@@ -1227,7 +1227,10 @@ function renderAttach(){
   if(F.coord === "noinc") needs.push("הוכחה שלא הייתה הכנסה (למשל אישור שהייה בחו\"ל)");
   F.needs = needs;
   const slot = (kind, title) => `<div class="kidcard" data-slot="${kind}"><b>${esc(title)}</b>
-      <label class="btn sec wide" style="margin:8px 0"><input type="file" accept="image/*" capture="environment" multiple data-kind="${kind}" class="hidden">📷 צלם/י או בחר/י</label>
+      <div class="btns" style="margin:8px 0">
+        <label class="btn sec" style="flex:1"><input type="file" accept="image/*" capture="environment" data-kind="${kind}" class="hidden">📷 צילום</label>
+        <label class="btn sec" style="flex:1"><input type="file" accept="image/*,application/pdf,.pdf" multiple data-kind="${kind}" class="hidden">📎 קובץ / PDF</label>
+      </div>
       <div data-list="${kind}"></div>
       ${kind.startsWith("need:") ? `<label class="opt"><input type="checkbox" data-later="${kind}"><span class="t">אמסור למעסיק בנפרד<small>עד שהאישור יתקבל – לא יינתן הזיכוי הזה.</small></span></label>` : ""}</div>`;
   $("#app").innerHTML = stepOf("צילומים ושליחה") + `
@@ -1258,7 +1261,9 @@ function renderAttach(){
       box.innerHTML = ATT.map((a,i) => a.kind===kind ? `<div class="filechip"><span>🖼️ ${esc(a.name)}</span><button type="button" data-rm="${i}">הסר</button></div>` : "").join(""); });
     $$("[data-rm]").forEach(b => b.onclick = () => { ATT.splice(Number(b.dataset.rm),1); draw(); }); };
   $$("input[type=file]").forEach(inp => inp.onchange = async e => {
-    for(const f of e.target.files){ try{ ATT.push({kind:inp.dataset.kind, name:f.name || "צילום", src: await shrink(f)}); }catch(_){ toast("לא הצלחתי לקרוא את הקובץ " + f.name); } }
+    for(const f of e.target.files){ try{ const srcs = await readAttachment(f); const many = srcs.length > 1;
+        srcs.forEach((src, j) => ATT.push({kind:inp.dataset.kind, name:(f.name || "צילום") + (many ? ` (עמוד ${j+1})` : ""), src})); }
+      catch(_){ toast("לא הצלחתי לקרוא את הקובץ " + (f.name||"") + " – אפשר לצלם אותו במקום"); } }
     inp.value = ""; draw();
   });
   const tzShow = () => { const n = $("#noTz").checked; $("#tzSlots").classList.toggle("hidden", n); $("#altSlot").classList.toggle("hidden", !n); };
@@ -1293,6 +1298,23 @@ function trimSig(src){ return new Promise((res, rej) => { const img = new Image(
   if(x1 < 0) return res(src);
   const p = 6, w = x1 - x0 + 1 + 2*p, h = y1 - y0 + 1 + 2*p, o = document.createElement("canvas"); o.width = w; o.height = h;
   o.getContext("2d").drawImage(c, x0 - p, y0 - p, w, h, 0, 0, w, h); res(o.toDataURL("image/png")); }; img.src = src; }); }
+/* קובץ מצורף → תמונות (JPEG). PDF: כל עמוד הופך לתמונה (עד 6 עמודים). */
+const isPdf = f => /pdf/i.test(f.type || "") || /\.pdf$/i.test(f.name || "");
+async function readAttachment(file){ return isPdf(file) ? pdfToImages(file) : [await shrink(file)]; }
+let PDFJS = null;
+function loadPdfJs(){ if(PDFJS) return PDFJS; PDFJS = new Promise((res, rej) => { if(window.pdfjsLib) return res(window.pdfjsLib);
+  const sc = document.createElement("script"); sc.src = "vendor/pdf.min.js";
+  sc.onload = () => { const L = window.pdfjsLib; if(!L){ PDFJS = null; return rej(new Error("pdf.js")); } L.GlobalWorkerOptions.workerSrc = "vendor/pdf.worker.min.js"; res(L); };
+  sc.onerror = () => { PDFJS = null; rej(new Error("pdf.js")); }; document.head.appendChild(sc); }); return PDFJS; }
+async function pdfToImages(file){
+  const L = await loadPdfJs(); const buf = await file.arrayBuffer();
+  const doc = await L.getDocument({data:new Uint8Array(buf)}).promise; const out = [];
+  for(let n = 1; n <= Math.min(doc.numPages, 6); n++){
+    const page = await doc.getPage(n); const v1 = page.getViewport({scale:1}); const sc = Math.min(2.5, 1500/Math.max(v1.width, v1.height));
+    const vp = page.getViewport({scale:sc}); const c = document.createElement("canvas"); c.width = Math.round(vp.width); c.height = Math.round(vp.height);
+    const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0,0,c.width,c.height);
+    await page.render({canvasContext:x, viewport:vp}).promise; out.push(c.toDataURL("image/jpeg",0.85)); }
+  if(!out.length) throw new Error("empty pdf"); return out; }
 function shrink(file){ return new Promise((res, rej) => { const r = new FileReader(); r.onerror = rej;
   r.onload = () => { const img = new Image(); img.onerror = rej; img.onload = () => { const max = 1500, s = Math.min(1, max/Math.max(img.width,img.height));
     const c = document.createElement("canvas"); c.width = Math.round(img.width*s); c.height = Math.round(img.height*s);

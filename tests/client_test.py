@@ -12,6 +12,9 @@ def preset(extra=None):
     d = dict(URI, **(extra or {}))
     return "#s=" + base64.urlsafe_b64encode(json.dumps(d, ensure_ascii=False).encode()).decode().rstrip("=")
 PRESET = preset()
+MINI_PDF = (b"%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n"
+  b"3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 300 200]/Contents 4 0 R/Resources<<>>>>endobj\n"
+  b"4 0 obj<</Length 35>>stream\n0 0 1 rg 20 20 260 160 re f\nendstream endobj\ntrailer<</Root 1 0 R>>\n%%EOF")
 results = []
 def check(name, cond, info=""):
     results.append((name, bool(cond), info)); print(("✓ " if cond else "✗ ") + name + (f"  [{info}]" if info and not cond else ""))
@@ -104,7 +107,7 @@ async def fill101(pg, marital="רווק/ה", kids=None, other="none", coord="non
     return dialogs
 
 async def finish_print(pg):
-    await pg.set_input_files("input[data-kind=id]", "/tmp/test_id.jpg"); await pg.set_input_files("input[data-kind=sefach]", "/tmp/test_id.jpg"); await pg.wait_for_timeout(500)
+    await pg.set_input_files("input[data-kind=id]:not([capture])", "/tmp/test_id.jpg"); await pg.set_input_files("input[data-kind=sefach]:not([capture])", "/tmp/test_id.jpg"); await pg.wait_for_timeout(500)
     await pg.check("#decl"); await pg.check("#sig101"); await pg.click("#next")
 
 async def wait_docs(pg, n):
@@ -305,7 +308,7 @@ async def main():
             d = await fill101(pg, marital="נשוי/אה", kids=[("נועה","000000026","2022-03-01")], credits=("c1","c7"), answers=[False])
             check("תרחיש 2: הוצעה העברה לסעיף 8 (לא שונה אוטומטית)", d and "סעיף 8" in d[0])
             check("תרחיש 2: העובד בחר להשאיר – סעיף 7 נשאר", await pg.evaluate("F.credits.includes('c7') && !F.credits.includes('c8')"))
-            check("תרחיש 2: עבר לשלב הצילומים", await pg.locator("input[data-kind=id]").count() == 1)
+            check("תרחיש 2: עבר לשלב הצילומים", await pg.locator("input[data-kind=id]").count() == 2)
 
             # ---------- תרחיש 3: אותו מקרה, העובד מאשר העברה ----------
             await employer(pg); link = await make_link(pg)
@@ -324,11 +327,11 @@ async def main():
             await employee(pg, link)
             d = await fill101(pg, other="none", coord="more", answers=[True])
             check("תרחיש 5: תיאום עם 'אין הכנסות אחרות' – שאלה, לא חסימה", d and "עבודה קודמת" in d[0])
-            check("תרחיש 5: אחרי 'כן' ממשיכים", await pg.locator("input[data-kind=id]").count() == 1)
+            check("תרחיש 5: אחרי 'כן' ממשיכים", await pg.locator("input[data-kind=id]").count() == 2)
             await employer(pg); link = await make_link(pg)
             await employee(pg, link)
             d = await fill101(pg, other="none", coord="noinc")
-            check("תרחיש 5ב: ט.1 'לא הייתה הכנסה' עם 'אין הכנסות אחרות' – בלי שאלה", not d and await pg.locator("input[data-kind=id]").count() == 1)
+            check("תרחיש 5ב: ט.1 'לא הייתה הכנסה' עם 'אין הכנסות אחרות' – בלי שאלה", not d and await pg.locator("input[data-kind=id]").count() == 2)
 
             # ---------- תרחיש 6: הכנסה אחרת בלי תיאום ----------
             await employer(pg); link = await make_link(pg)
@@ -382,7 +385,7 @@ async def main():
             await fill101(pg, marital="נשוי/אה", kids=[("דן","000000034","2016-04-04")], credits=("c1","c8"))
             check("G-13: הסבר סעיף 8 כולל גילאי 6–17 (לא 'עד גיל 5')", "6–17" in await pg.evaluate("CREDITS.find(c=>c[0]=='c8')[3]") and "עד גיל 5" not in await pg.evaluate("JSON.stringify(CREDITS)"))
             check("G-13: ילד בן 10 נספר בסעיף 8 בקבוצת 6–17", await pg.evaluate("kidCounts(F.kids, 2026).a617") == 1 and await pg.evaluate("F.credits.includes('c8')"))
-            check("G-13: אב נשוי + סעיף 8 – בלי שאלה, ממשיכים", await pg.locator("input[data-kind=id]").count() == 1)
+            check("G-13: אב נשוי + סעיף 8 – בלי שאלה, ממשיכים", await pg.locator("input[data-kind=id]").count() == 2)
 
             # ---------- תרחיש 13: ת"ז כפולה של ילדים ----------
             await employer(pg); link = await make_link(pg)
@@ -442,16 +445,16 @@ async def main():
             check("R3-10: עובד קיים קטין במסלול שינוי – נעצר ומופנה", await pg.locator("#agree").count() == 0 and "טרם מלאו לך 18" in await pg.inner_text("#app"))
             await employer(pg); link = await make_link(pg)
             await employee(pg, link); await fill101(pg, credits=("c1","c14"))
-            await pg.set_input_files("input[data-kind=id]", "/tmp/test_id.jpg"); await pg.wait_for_timeout(300); await pg.check("#decl"); await pg.check("#sig101"); await pg.click("#next"); await pg.wait_for_timeout(300)
+            await pg.set_input_files("input[data-kind=id]:not([capture])", "/tmp/test_id.jpg"); await pg.wait_for_timeout(300); await pg.check("#decl"); await pg.check("#sig101"); await pg.click("#next"); await pg.wait_for_timeout(300)
             check("R3-09: בלי ספח – לא ממשיכים", await pg.locator("#decl").count() == 1)
-            await pg.set_input_files("input[data-kind=sefach]", "/tmp/test_id.jpg"); await pg.wait_for_timeout(300); await pg.click("#next"); await pg.wait_for_timeout(300)
+            await pg.set_input_files("input[data-kind=sefach]:not([capture])", "/tmp/test_id.jpg"); await pg.wait_for_timeout(300); await pg.click("#next"); await pg.wait_for_timeout(300)
             check("R3-09: אסמכתה לסעיף 14 חסרה ולא סומן 'אמסור בנפרד' – לא ממשיכים", await pg.locator("#decl").count() == 1 and "תעודת שחרור" in await pg.inner_text("#toast"))
             await pg.check('[data-later="need:0"]'); await pg.click("#next"); await wait_docs(pg, 2)
             cv = await pg.evaluate("cover101()")
             check("R3-09: 'אמסור בנפרד' – ממשיכים, ודף ה-101 מסמן אסמכתה חסרה לבדיקת משרד", "אסמכתאות חסרות: תעודת שחרור" in cv and "לבדיקת משרד" in cv)
             await employer(pg); link = await make_link(pg)
             await employee(pg, link); await fill101(pg)
-            await pg.check("#noTz"); await pg.set_input_files("input[data-kind=idalt]", "/tmp/test_id.jpg"); await pg.wait_for_timeout(300); await pg.check("#decl"); await pg.click("#next"); await pg.wait_for_timeout(300)
+            await pg.check("#noTz"); await pg.set_input_files("input[data-kind=idalt]:not([capture])", "/tmp/test_id.jpg"); await pg.wait_for_timeout(300); await pg.check("#decl"); await pg.click("#next"); await pg.wait_for_timeout(300)
             check("101: בלי אישור הכנסת החתימה לטופס – לא ממשיכים", await pg.locator("#sig101").count() == 1 and "לאשר את החתימה" in await pg.inner_text("#toast"))
             await pg.check("#sig101"); await pg.click("#next"); await wait_docs(pg, 2)
             check("G-18: בלי ת\"ז ישראלית – מסמך זיהוי חלופי מתקבל", len(await pg.evaluate("DOCS")) == 2 and "מסמך זיהוי" in await pg.evaluate("attachPages()"))
@@ -557,7 +560,7 @@ async def main():
             check("קבוצתי: 101 קצר – ההקלות ותיאום המס מקופלים, בלי שאלת סוג הכנסה", await pg.locator("details.fold").count() >= 3 and not await pg.is_visible("[data-cr=c2a]") and not await pg.is_visible("#incType"))
             await fill101(pg)
             nosel = await pg.locator("select#incType").count() == 0
-            await pg.set_input_files("input[data-kind=id]", "/tmp/test_id.jpg"); await pg.set_input_files("input[data-kind=sefach]", "/tmp/test_id.jpg"); await pg.wait_for_timeout(500)
+            await pg.set_input_files("input[data-kind=id]:not([capture])", "/tmp/test_id.jpg"); await pg.set_input_files("input[data-kind=sefach]:not([capture])", "/tmp/test_id.jpg"); await pg.wait_for_timeout(500)
             a = await pg.inner_text("#app")
             check("קבוצתי: בשלב האחרון – תנאים בקצרה (עובד זמני, 45 ₪, בלי פנסיה) וחתימה אחת", "תנאי העבודה שלך בקצרה" in a and "45 ₪ לשעה" in a and "עובד זמני" in a and "בלי הפרשות לפנסיה" in a and await pg.locator("#sig1").count() == 1)
             await pg.check("#decl"); await pg.click("#next"); await pg.wait_for_timeout(300)
@@ -572,6 +575,11 @@ async def main():
             ns = len(sub); await pg.click("#share"); await pg.wait_for_timeout(1500)
             check("קבוצתי: הגשה עם הקישור האישי, מסלול casual ו-2 קבצים", len(sub) == ns + 1 and sub[-1]["linkId"] == "c"*32 and sub[-1]["mode"] == "casual" and len(sub[-1]["files"]) == 2)
             check("קבוצתי: מסך תודה", "תודה" in (await pg.text_content("h1") or ""))
+            # אישור כקובץ PDF (אישור תושב מהרשות מגיע לרוב כ-PDF) – כל עמוד נכנס כתמונה; ויש כפתור צילום נפרד
+            pdf64 = base64.b64encode(MINI_PDF).decode()
+            r = await pg.evaluate("""async b64 => { const bin = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
+              const a = await readAttachment(new File([bin], 'אישור תושב.pdf', {type:'application/pdf'})); return [a.length, a.every(x => x.startsWith('data:image/jpeg'))]; }""", pdf64)
+            check("אישור כ-PDF: נקרא ונכנס כתמונת עמוד", r == [1, True], str(r))
             check("אין שגיאות JavaScript בדף", not errs, "; ".join(errs[:3]))
             await b.close()
     finally:
