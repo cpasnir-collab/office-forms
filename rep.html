@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' data: blob: https://script.google.com https://script.googleusercontent.com; worker-src 'self' blob:; form-action 'none'; base-uri 'none'; object-src 'none'">
+<meta name="theme-color" content="#15224d">
+<title>חתימה על ייצוג – משרד רו"ח שניר טרמצ'י</title>
+<link rel="icon" href="data:,">
+<style>
+  :root{--ink:#18203a;--mute:#5f6880;--line:#d5dae6;--bg:#f3f5fa;--acc:#15224d;--acc2:#2b4fb8;--ok:#0f6b49;--warn:#8a4404;--bad:#b3261e;--soft:#eef2fb}
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Arial,"Noto Sans Hebrew",sans-serif;background:var(--bg);color:var(--ink);font-size:16px;line-height:1.55}
+  header{background:var(--acc);color:#fff;padding:18px 16px 22px}
+  header div,main{max-width:760px;margin:0 auto}
+  header small{font-size:14px;opacity:.85}
+  header h1{margin:2px 0 0;font-size:22px;line-height:1.3}
+  main{padding:14px 12px 110px}
+  .card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:12px}
+  h2{margin:0 0 6px;font-size:18px} p{margin:6px 0}
+  label{display:block;font-size:15px;margin:12px 0 5px}
+  input[type=text],input[type=tel],input[type=date],select{width:100%;min-height:48px;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;font:inherit;font-size:16px;background:#fff;color:var(--ink)}
+  input:focus-visible,select:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid #8fb0ff;outline-offset:1px}
+  .btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:10px 18px;border:0;border-radius:10px;background:var(--acc2);color:#fff;font:inherit;font-weight:600;cursor:pointer;text-decoration:none}
+  .btn.sec{background:#fff;color:var(--acc2);border:1.5px solid var(--line)} .btn.wide{width:100%} .btn:disabled{opacity:.55;cursor:default}
+  .btn.sm{min-height:44px;padding:8px 14px;font-size:15px}
+  .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+  .g2{display:grid;grid-template-columns:1fr 1fr;gap:0 10px} @media(max-width:520px){.g2{grid-template-columns:1fr}}
+  .note{font-size:14px;color:var(--mute)} .err{color:var(--bad);font-weight:600;min-height:1.5em}
+  .doc{position:relative;border:1px solid var(--line);margin:10px 0;background:#fff} .doc img{display:block;width:100%}
+  .box{position:absolute;border:2px dashed var(--acc2);background:rgba(43,79,184,.1);display:grid;place-items:center;font-size:12px;color:var(--acc);overflow:hidden;white-space:nowrap}
+  .box.on{border-style:solid;background:rgba(43,79,184,.24)} .box img{width:100%;height:100%;object-fit:contain}
+  .zoom{overflow-x:auto} .zoom.big .doc{width:200%}
+  canvas.sig{display:block;width:100%;height:190px;border:2px solid var(--acc2);border-radius:10px;background:#fff;touch-action:none}
+  .chk{display:flex;gap:10px;align-items:flex-start;font-size:16px;margin:12px 0;cursor:pointer} .chk input{width:24px;height:24px;flex:none;margin:0}
+  .st{font-weight:600} .st.g{color:var(--ok)} .st.w{color:var(--warn)} .st.m{color:var(--mute)}
+  .chips{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0} .chips button{min-height:44px;padding:6px 14px;border:1.5px solid var(--line);border-radius:22px;background:#fff;font:inherit;font-size:15px;color:var(--ink);cursor:pointer} .chips button[aria-pressed=true]{background:var(--acc);color:#fff;border-color:var(--acc)}
+  .item{border-top:1px solid var(--line);padding:12px 0} .item:first-of-type{border-top:0}
+  #toast{position:fixed;inset-inline:12px;bottom:20px;margin:auto;max-width:460px;background:#111a33;color:#fff;padding:12px 16px;border-radius:10px;text-align:center;display:none;z-index:9}
+  [hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header><div><small>משרד רו"ח שניר טרמצ'י</small><h1 id="ttl">חתימה על ייצוג</h1></div></header>
+<main id="app"><div class="card">טוען…</div></main>
+<div id="toast" role="status"></div>
+<script>
+"use strict";
+const SEND_URL = "https://script.google.com/macros/s/AKfycbzO1dws-MjKgRyy3BgJKwHHxoMsmpemRGdMYr3eNX4JmMYoCA8qmybCzISUTXdq8yYxiA/exec";
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const srv = async o => { const r = await fetch(SEND_URL, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, body:JSON.stringify(Object.assign({app:"office-forms-v2"}, o))}); return r.json(); };
+const toast = m => { const t = $("#toast"); t.textContent = m; t.style.display = "block"; clearTimeout(t._t); t._t = setTimeout(() => t.style.display = "none", 4500); };
+const title = t => { $("#ttl").textContent = t; };
+const b64 = bytes => { let s = ""; for(let i = 0; i < bytes.length; i += 8192) s += String.fromCharCode.apply(null, bytes.subarray(i, i+8192)); return btoa(s); };
+const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+const dmy = iso => iso ? new Date(iso).toLocaleDateString("en-GB", {timeZone:"Asia/Jerusalem"}) : "";
+const dmyT = iso => iso ? dmy(iso) + " " + new Date(iso).toLocaleTimeString("en-GB", {timeZone:"Asia/Jerusalem", hour:"2-digit", minute:"2-digit"}) : "";
+const idOk = v => { const s = String(v||"").replace(/\D/g,""); if(!s || s.length > 9 || !Number(s)) return false; const p = s.padStart(9,"0"); let t = 0; for(let i=0;i<9;i++){ let n = p[i]*(i%2+1); if(n>9) n -= 9; t += n; } return t%10 === 0; };
+const busy = async (b, fn) => { if(b.disabled) return; b.disabled = true; const t = b.textContent; b.textContent = "רגע…"; try{ await fn(); } catch(e){ console.error(e); toast("אין חיבור לשרת. כדאי לנסות שוב."); } finally{ b.disabled = false; b.textContent = t; } };
+const store = { get(k){ try{ return localStorage.getItem(k) || ""; }catch(e){ return ""; } }, set(k,v){ try{ localStorage.setItem(k,v); return true; }catch(e){ return false; } } };
+
+/* ---------- PDF ---------- */
+const loadJs = src => new Promise((res, rej) => { const s = document.createElement("script"); s.src = src; s.onload = res; s.onerror = () => rej(new Error(src)); document.head.appendChild(s); });
+async function pdfjs(){ if(!window.pdfjsLib){ await loadJs("vendor/pdf.min.js"); pdfjsLib.GlobalWorkerOptions.workerSrc = "vendor/pdf.worker.min.js"; } return pdfjsLib; }
+async function readPdf(bytes){ // תמונות + טקסט עם מיקומים (נקודות, מלמעלה)
+  const L = await pdfjs(), doc = await L.getDocument({data:bytes.slice()}).promise, pages = [];
+  for(let n = 1; n <= Math.min(doc.numPages, 8); n++){
+    const pg = await doc.getPage(n), v = pg.getViewport({scale:1}), vp = pg.getViewport({scale:Math.min(2.6, 1600/v.width)});
+    const c = document.createElement("canvas"); c.width = Math.round(vp.width); c.height = Math.round(vp.height); const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0,0,c.width,c.height);
+    await pg.render({canvasContext:x, viewport:vp}).promise;
+    const t = await pg.getTextContent();
+    pages.push({w:v.width, h:v.height, img:c.toDataURL("image/png"), items:t.items.filter(i => i.str.trim()).map(i => ({s:i.str.trim(), x:i.transform[4], y:v.height - i.transform[5], w:i.width}))});
+  }
+  return pages;
+}
+/* זיהוי הטופס: סוג, שם, ת"ז, אסמכתא, מועד ומקומות החתימה. מה שלא זוהה – המשרד ממלא. */
+function detect(pages){
+  const p = pages[0], it = p.items, all = it.map(i => i.s).join(" "), near = (y, a, b) => it.filter(i => Math.abs(i.y-y) < 3 && i.x >= a && i.x < b).sort((m,n) => n.x-m.x).map(i => i.s).join(" ").replace(/ ' /g,"'").trim();
+  const r = {kind:"poa", client:"", ref:"", due:"", signers:[], boxes:{}};
+  if(/(^| )2279( |$)/.test(all) && Math.abs(p.w-612) < 3){          // 2279א/5 משע"מ: מבנה קבוע
+    r.kind = "tax"; r.ref = (it.find(i => i.y < 110 && /^20\d{8}$/.test(i.s)) || {}).s || "";
+    r.client = near(181, 262, 480); const id = near(181, 195, 250), sp = near(231, 262, 480), spId = near(232, 95, 160);
+    r.signers.push({name:r.client, id});
+    if(sp && /^\d{5,9}$/.test(spId)) r.signers.push({name:sp, id:spId});
+    r.boxes = {s0:{p:0,x:232,y:402,w:122,h:25}, s1:{p:0,x:70,y:402,w:122,h:25}, date:{p:0,x:400,y:413,w:110,h:13}, sms:{p:0,x:539.5,y:402.5,w:8,h:8},
+      oDate:{p:0,x:400,y:590,w:110,h:13}, oName:{p:0,x:232,y:590,w:128,h:13}, oSig:{p:0,x:74,y:545,w:120,h:58}, oOk:{p:0,x:535,y:581,w:8,h:8}};
+    r.signed = !!near(425, 390, 520);
+    return r;
+  }
+  if(/ביטוח הלאומי|לביטוח לאומי/.test(all) && /ייפוי כוח/.test(all)){
+    r.kind = "btl"; const lab = re => it.find(i => re.test(i.s)), left = l => l ? it.filter(i => Math.abs(i.y-l.y) < 4 && i.x < l.x && i.x > l.x - 260).sort((a,b) => b.x-a.x).map(i => i.s).join(" ") : "";
+    r.ref = (it.find(i => /^\d{8}$/.test(i.s)) || {}).s || "";
+    r.client = left(lab(/^שם (המעסיק|המבוטח|הלקוח|המיוצג)/)); const id = left(lab(/^(תעודת זהות|ת\.ז\. המבוטח|מספר זהות)/));
+    const dl = lab(/שישלח לאחר/), dd = dl && it.find(i => Math.abs(i.y-dl.y) < 4 && /^\d\d\/\d\d\/\d{4}$/.test(i.s)); if(dd) r.due = dd.s.split("/").reverse().join("-");
+    r.signers.push({name:r.client.split("/")[0].trim(), id:/^\d{8,9}$/.test(id) ? id : ""});
+  } else r.signers.push({name:"", id:""});
+  pages.forEach((pg, n) => pg.items.forEach(i => {                     // כל טופס אחר: מעל המילה "חתימת…" ו"תאריך" שבאותה שורה
+    if(!/^חתימ(ת|ה)/.test(i.s) || i.s.length > 40) return; const k = r.boxes.s0 ? "s1" : "s0"; if(r.boxes[k]) return;
+    r.boxes[k] = {p:n, x:Math.max(4, i.x + i.w/2 - 75), y:i.y - 52, w:150, h:36};
+    const d = pg.items.find(j => /^תאריך:?$/.test(j.s) && Math.abs(j.y-i.y) < 6); if(d && !r.boxes.date) r.boxes.date = {p:n, x:d.x + d.w/2 - 50, y:i.y - 33, w:100, h:17};
+  }));
+  if(!r.boxes.s0){ const L = pages[pages.length-1]; r.boxes.s0 = {p:pages.length-1, x:60, y:L.h-140, w:150, h:40}; r.guess = true; }
+  return r;
+}
+/* ---------- חתימה: קווים → תמונה חתוכה ---------- */
+const SW = 900, SH = 300;
+function pad(cv){
+  const x = cv.getContext("2d"), dpr = Math.max(1, devicePixelRatio||1); let strokes = [], cur = null, len = 0;
+  const fit = () => { const r = cv.getBoundingClientRect(); cv.width = r.width*dpr; cv.height = r.height*dpr; x.setTransform(cv.width/SW,0,0,cv.height/SH,0,0); x.lineWidth = 7; x.lineCap = x.lineJoin = "round"; x.strokeStyle = "#0b1b4a"; strokes.forEach(s => { x.beginPath(); s.forEach((p,i) => i ? x.lineTo(...p) : x.moveTo(...p)); x.stroke(); }); };
+  const pt = e => { const r = cv.getBoundingClientRect(); return [Math.max(0,Math.min(SW,Math.round((e.clientX-r.left)*SW/r.width))), Math.max(0,Math.min(SH,Math.round((e.clientY-r.top)*SH/r.height)))]; };
+  cv.addEventListener("pointerdown", e => { e.preventDefault(); cur = [pt(e)]; strokes.push(cur); try{ cv.setPointerCapture(e.pointerId); }catch(_){} });
+  cv.addEventListener("pointermove", e => { if(!cur) return; const p = pt(e), q = cur[cur.length-1], d = Math.hypot(p[0]-q[0], p[1]-q[1]); if(d < 5) return; x.beginPath(); x.moveTo(...q); x.lineTo(...p); x.stroke(); cur.push(p); len += d; });
+  ["pointerup","pointercancel"].forEach(t => cv.addEventListener(t, () => cur = null));
+  fit(); let rw = cv.clientWidth; addEventListener("resize", () => { if(cv.isConnected && cv.clientWidth !== rw){ rw = cv.clientWidth; fit(); } });
+  return { clear(){ strokes = []; len = 0; x.clearRect(0,0,SW,SH); }, ok:() => len > 160, data:() => strokes.filter(s => s.length > 1).map(s => s.map(p => p[0].toString(36)+"."+p[1].toString(36)).join(" ")).join("|") };
+}
+function sigPng(data, bw, bh){ // חתוך לגבולות הדיו ומותאם ליחס של התיבה
+  const st = data.split("|").map(s => s.split(" ").map(p => p.split(".").map(v => parseInt(v,36)))), P = st.flat(), m = 8;
+  const x0 = Math.min(...P.map(p=>p[0]))-m, x1 = Math.max(...P.map(p=>p[0]))+m, y0 = Math.min(...P.map(p=>p[1]))-m, y1 = Math.max(...P.map(p=>p[1]))+m;
+  const k = Math.min(bw/(x1-x0), bh/(y1-y0)), z = 6, c = document.createElement("canvas"); c.width = Math.round(bw*z); c.height = Math.round(bh*z);
+  const x = c.getContext("2d"); x.scale(z,z); x.translate((bw-(x1-x0)*k)/2, bh-(y1-y0)*k); x.scale(k,k); x.translate(-x0,-y0);
+  x.lineWidth = Math.max(4, 1.1/k); x.lineCap = x.lineJoin = "round"; x.strokeStyle = "#0b1b4a"; st.forEach(s => { x.beginPath(); s.forEach((p,i) => i ? x.lineTo(...p) : x.moveTo(...p)); x.stroke(); });
+  return c.toDataURL("image/png");
+}
+function textPng(t, w, h, size){ const z = 6, c = document.createElement("canvas"); c.width = Math.round(w*z); c.height = Math.round(h*z); const x = c.getContext("2d"); x.scale(z,z); x.direction = "rtl"; x.textAlign = "center"; x.textBaseline = "alphabetic"; x.fillStyle = "#0b1b4a"; x.font = `${size||10.5}px Arial, "Noto Sans Hebrew", sans-serif`; x.fillText(t, w/2, h-3, w); return c.toDataURL("image/png"); }
+function xPng(b){ const z = 8, c = document.createElement("canvas"); c.width = Math.round(b.w*z); c.height = Math.round(b.h*z); const x = c.getContext("2d"); x.scale(z,z); x.lineWidth = 1.2; x.strokeStyle = "#0b1b4a"; x.beginPath(); x.moveTo(1.5,1.5); x.lineTo(b.w-1.5,b.h-1.5); x.moveTo(b.w-1.5,1.5); x.lineTo(1.5,b.h-1.5); x.stroke(); return c.toDataURL("image/png"); }
+async function stamp(bytes, marks){ // marks: [{b:{p,x,y,w,h}, png}]
+  if(!window.PDFLib) await loadJs("vendor/pdf-lib.min.js");
+  const doc = await PDFLib.PDFDocument.load(bytes), pages = doc.getPages();
+  for(const m of marks){ const pg = pages[m.b.p]; if(!pg) continue; const im = await doc.embedPng(m.png), c = pg.getCropBox(); pg.drawImage(im, {x:c.x + m.b.x, y:c.y + c.height - m.b.y - m.b.h, width:m.b.w, height:m.b.h}); }
+  return doc.save({useObjectStreams:false});
+}
+const save = (bytes, name) => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([bytes], {type:"application/pdf"})); a.download = name.replace(/[\\/:*?"<>|]/g," ") + ".pdf"; document.body.appendChild(a); a.click(); a.remove(); };
+const pos = (b, pg) => `left:${b.x/pg.w*100}%;top:${b.y/pg.h*100}%;width:${b.w/pg.w*100}%;height:${b.h/pg.h*100}%`;
+
+/* ================= לקוח ================= */
+const CERR = {"not-found":"הקישור לא נמצא. כדאי לבקש מהמשרד קישור חדש.", signed:"הטופס כבר נחתם והתקבל במשרד. אין צורך לעשות שום דבר נוסף.", done:"הטופס כבר נחתם והתקבל במשרד. אין צורך לעשות שום דבר נוסף.", expired:"תוקף הקישור הסתיים. כדאי לבקש מהמשרד קישור חדש.", cancelled:"הקישור בוטל. כדאי לפנות למשרד.", locked:"היו יותר מדי ניסיונות עם מספר שגוי, והקישור ננעל. כדאי לפנות למשרד.", rate:"יש עומס כרגע. כדאי לנסות שוב בעוד כמה דקות.", session:"עבר יותר מדי זמן. צריך לפתוח את הקישור שוב.", sig:"החתימה לא נקלטה. כדאי לנקות ולחתום שוב."};
+const stop = err => { title(err === "signed" || err === "done" ? "הטופס כבר נחתם" : "לא ניתן לפתוח את הקישור"); $("#app").innerHTML = `<div class="card"><p>${esc(CERR[err] || "משהו השתבש. כדאי לפנות למשרד.")}</p></div>`; };
+async function client(t){
+  let j; try{ j = await srv({action:"repOpen", t}); }catch(e){ title("אין חיבור"); $("#app").innerHTML = `<div class="card"><p>לא הצלחנו להתחבר. כדאי לבדוק את האינטרנט ולנסות שוב.</p><button class="btn" type="button" onclick="location.reload()">לנסות שוב</button></div>`; return; }
+  if(!j.ok) return stop(j.err);
+  title(j.kindName);
+  $("#app").innerHTML = `<form class="card" id="f"><h2>לפני שפותחים את הטופס</h2><p>כדי לשמור על הפרטים שלך, צריך להקליד מספר תעודת זהות.</p>
+    <label for="id">מספר תעודת זהות (9 ספרות)</label><input id="id" type="tel" inputmode="numeric" autocomplete="off" maxlength="11" dir="ltr"><p class="err" id="e" role="alert"></p><button class="btn wide" id="go">המשך</button></form>`;
+  $("#f").onsubmit = ev => { ev.preventDefault(); const id = $("#id").value.replace(/\D/g,""); if(!idOk(id)) return $("#e").textContent = "המספר לא תקין. צריך 9 ספרות, כולל ספרת ביקורת.";
+    busy($("#go"), async () => { const a = await srv({action:"repAuth", t, id}); if(!a.ok){ if(a.err === "id-wrong") return $("#e").textContent = `המספר לא תואם לטופס. נשארו ${a.left} ניסיונות.`; return stop(a.err); } await clientDoc(t, a); }); };
+}
+async function clientDoc(t, a){
+  const bytes = unb64(a.pdf), pages = await readPdf(bytes); title(a.kindName);
+  $("#app").innerHTML = `<div class="card"><h2>שלום ${esc(a.name)}</h2><p>זה הטופס שמאשר לרו"ח שניר טרמצ'י לייצג אותך. צריך לקרוא אותו ולחתום למטה.</p>
+      <button class="btn sec sm" type="button" id="z">הגדלת הטופס</button>
+      <div class="zoom" id="zm">${pages.map((p,i) => `<div class="doc"><img src="${p.img}" alt="עמוד ${i+1} של הטופס">${a.box.p === i ? `<div class="box" id="sb" style="${pos(a.box,p)}">החתימה שלך</div>` : ""}</div>`).join("")}</div></div>
+    <div class="card"><h2>חתימה</h2><p>חותמים עם האצבע בתוך המסגרת.</p><canvas class="sig" id="cv" aria-label="אזור חתימה"></canvas>
+      <div class="row"><button class="btn sec sm" type="button" id="clr">ניקוי</button></div>
+      ${a.sms ? `<label class="chk"><input type="checkbox" id="sms"><span>לא חובה: אני מאשר/ת לרשות המסים לשלוח לי הודעות ב-SMS או במייל (סעיף בטופס).</span></label>` : ""}
+      <label class="chk"><input type="checkbox" id="ag"><span>קראתי את הטופס, ואני מאשר/ת שהחתימה שלי תצורף אליו.</span></label>
+      <p class="err" id="e" role="alert"></p><button class="btn wide" type="button" id="send">חתימה ושליחה למשרד</button></div>`;
+  scrollTo(0,0); const sp = pad($("#cv")), sha = a.sha;
+  $("#z").onclick = () => { const b = $("#zm").classList.toggle("big"); $("#z").textContent = b ? "הקטנת הטופס" : "הגדלת הטופס"; };
+  $("#clr").onclick = () => sp.clear(); $("#ag").onchange = () => { $("#e").textContent = ""; };
+  $("#send").onclick = ev => { if(!sp.ok()) return $("#e").textContent = "חסרה חתימה במסגרת."; if(!$("#ag").checked) return $("#e").textContent = "צריך לסמן שקראת את הטופס."; $("#e").textContent = "";
+    busy(ev.currentTarget, async () => { const sig = sp.data(), sms = !!($("#sms") && $("#sms").checked), r = await srv({action:"repSign", t, vt:a.vt, sha, sig, sms, agree:true});
+      if(!r.ok) return CERR[r.err] && r.err !== "sig" ? stop(r.err) : $("#e").textContent = CERR.sig;
+      title("תודה, הטופס נחתם"); $("#app").innerHTML = `<div class="card"><h2>החתימה התקבלה במשרד</h2><p>אין צורך לעשות שום דבר נוסף. אפשר לשמור עותק ולסגור את הדף.</p><button class="btn sec" type="button" id="cp">שמירת עותק</button></div>`; scrollTo(0,0);
+      $("#cp").onclick = e => busy(e.currentTarget, async () => { const m = [{b:a.box, png:sigPng(sig, a.box.w, a.box.h)}]; if(a.dateBox) m.push({b:a.dateBox, png:textPng(dmy(new Date().toISOString()), a.dateBox.w, a.dateBox.h)}); save(await stamp(bytes, m), a.kindName + " - עותק חתום"); }); }); };
+}
+
+/* ================= משרד ================= */
+let KEY = "", D = null;
+const OERR = {"not-authorized":"קישור המשרד לא בתוקף. צריך לפתוח שוב את הקישור מהמייל \"קישור משרד – חתימת ייצוגים\".", client:"חסר שם לקוח.", "signer-name":"חסר שם של חותם.", "signer-id":"ת\"ז של חותם חסרה או לא תקינה.", size:"הקובץ גדול מדי (עד 6MB).", "not-pdf":"זה לא קובץ PDF תקין.", "pdf-active-content":"בקובץ יש תוכן פעיל. כדאי להדפיס אותו ל-PDF ולהעלות שוב.", rate:"יותר מדי פעולות. לנסות שוב בעוד כמה דקות.", "file-changed":"הקובץ המקורי בדרייב השתנה. צריך לפתוח בקשה חדשה.", state:"אי אפשר לבצע את הפעולה במצב הנוכחי."};
+const oerr = e => toast(OERR[e] || "הפעולה לא הצליחה (" + e + ")");
+const KN = {tax:"מס הכנסה ומע\"מ (2279)", btl:"ביטוח לאומי", poa:"ייפוי כוח / אחר"};
+const msg = (it, s) => `היי, כדי שאוכל לייצג אותך מול ${it.kind === "tax" ? "מס הכנסה ומע\"מ" : it.kind === "btl" ? "ביטוח לאומי" : "הרשות"} צריך חתימה שלך על הטופס.\nנכנסים לקישור, מקלידים תעודת זהות וחותמים עם האצבע:\n${s.link}`;
+async function office(){
+  title("ייצוגים לחתימה");
+  let j; try{ j = await srv({action:"repList", key:KEY}); }catch(e){ return $("#app").innerHTML = `<div class="card"><p>אין חיבור לשרת. לנסות שוב.</p><button class="btn" type="button" onclick="location.reload()">לנסות שוב</button></div>`; }
+  if(!j.ok){ $("#app").innerHTML = `<div class="card"><p>${esc(j.err === "bad-action" ? "השרת עוד לא עודכן לגרסה עם חתימת ייצוגים." : OERR[j.err] || j.err)}</p></div>`; return; }
+  const ST = {open:["ממתין לחתימה","w"], signed:["נחתם – להפיק טופס","g"], done:["הופק ונשמר","m"], cancelled:["בוטל","m"], expired:["פג תוקף","m"]};
+  const card = it => `<div class="item"><b>${esc(it.client)}</b> · ${esc(KN[it.kind])}${it.ref ? ` · <bdi>${esc(it.ref)}</bdi>` : ""}<br><span class="st ${ST[it.state][1]}">${ST[it.state][0]}</span>${it.due && it.state === "open" ? ` <span class="note">לשלוח לרשות עד ${dmy(it.due)}</span>` : ""}
+    ${it.signers.map((s,i) => `<div class="note">${esc(s.name)}: ${s.signedAt ? "נחתם " + dmyT(s.signedAt) : s.locked ? "ננעל אחרי 5 ניסיונות" : s.openedAt ? "הטופס נפתח, עוד לא נחתם" : "עוד לא נפתח"}</div>${it.state === "open" && !s.signedAt ? `<div class="row"><button class="btn sm" type="button" data-wa="${it.rid}|${i}">וואטסאפ ל${esc(s.name)}</button><button class="btn sec sm" type="button" data-cp="${it.rid}|${i}">העתקת קישור</button></div>` : ""}`).join("")}
+    <div class="row">${it.state === "signed" || it.state === "done" ? `<button class="btn sm ${it.state === "done" ? "sec" : ""}" type="button" data-fin="${it.rid}">הפקת טופס חתום</button>` : ""}${it.state === "open" ? `${it.signers.some(s => s.locked) ? `<button class="btn sec sm" type="button" data-un="${it.rid}">שחרור נעילה</button>` : ""}<button class="btn sec sm" type="button" data-x="${it.rid}">ביטול הקישור</button>` : ""}</div></div>`;
+  const act = j.items.filter(i => i.state === "open" || i.state === "signed"), old = j.items.filter(i => !act.includes(i)), by = id => j.items.find(i => i.rid === id);
+  act.sort((a,b) => (a.state === "signed" ? 0 : 1) - (b.state === "signed" ? 0 : 1));
+  $("#app").innerHTML = `<div class="card"><h2>ייצוג חדש</h2><p>בוחרים את קובץ ה-PDF שהופק בשע"מ או בביטוח לאומי. הפרטים נקראים ממנו לבד.</p><label class="btn wide" for="pf">בחירת קובץ PDF</label><input id="pf" type="file" accept="application/pdf,.pdf" style="position:absolute;opacity:0;width:1px;height:1px"></div>
+    <div class="card"><h2>פתוחים (${act.length})</h2>${act.map(card).join("") || "<p>אין ייצוגים פתוחים.</p>"}</div>${old.length ? `<div class="card"><details><summary>קודמים (${old.length})</summary>${old.map(card).join("")}</details></div>` : ""}`;
+  $("#pf").onchange = async e => { const f = e.target.files[0]; if(!f) return; if(f.size > 6*1024*1024) return oerr("size"); toast("קורא את הטופס…"); try{ const bytes = new Uint8Array(await f.arrayBuffer()), pages = await readPdf(bytes); D = Object.assign(detect(pages), {bytes, pages}); newForm(); }catch(x){ console.error(x); oerr("not-pdf"); } };
+  $$("[data-cp]").forEach(b => b.onclick = async () => { const [r,i] = b.dataset.cp.split("|"), l = by(r).signers[i].link; try{ await navigator.clipboard.writeText(l); toast("הקישור הועתק"); }catch(e){ prompt("הקישור:", l); } });
+  $$("[data-wa]").forEach(b => b.onclick = () => { const [r,i] = b.dataset.wa.split("|"), it = by(r), ph = store.get("ph:" + r); open(`https://wa.me/${ph && i === "0" ? ph : ""}?text=${encodeURIComponent(msg(it, it.signers[i]))}`, "_blank", "noopener"); });
+  const simple = (sel, attr, action, q) => $$(sel).forEach(b => b.onclick = () => { if(q && !confirm(q)) return; busy(b, async () => { const r = await srv({action, key:KEY, rid:b.dataset[attr]}); r.ok ? office() : oerr(r.err); }); });
+  simple("[data-x]", "x", "repCancel", "לבטל את הקישור? הלקוח לא יוכל לחתום בו."); simple("[data-un]", "un", "repUnlock");
+  $$("[data-fin]").forEach(b => b.onclick = () => busy(b, () => finish(b.dataset.fin)));
+}
+const LBL = {s0:"חתימה 1", s1:"חתימה 2", date:"תאריך"};
+function newForm(){
+  title("ייצוג חדש"); let cur = "s0"; const two = D.signers.length > 1;
+  const sg = (i, s) => `<div class="g2" data-s="${i}"><div><label>${i ? "חותם שני (בן/בת זוג)" : "שם החותם"}</label><input type="text" data-k="name" value="${esc(s.name)}"></div><div><label>ת"ז של החותם</label><input type="tel" data-k="id" dir="ltr" value="${esc(idOk(s.id) && !/^5\d{8}$/.test(s.id) ? s.id : "")}"></div></div>`;
+  $("#app").innerHTML = `<div class="card"><label for="kd">סוג</label><select id="kd">${Object.entries(KN).map(([k,v]) => `<option value="${k}" ${k === D.kind ? "selected" : ""}>${esc(v)}</option>`).join("")}</select>
+      <div class="g2"><div><label for="cl">לקוח</label><input id="cl" type="text" value="${esc(D.client)}"></div><div><label for="ph">טלפון לוואטסאפ (לא חובה)</label><input id="ph" type="tel" dir="ltr"></div><div><label for="rf">אסמכתא</label><input id="rf" type="text" dir="ltr" value="${esc(D.ref)}"></div><div><label for="du">מועד אחרון לשליחה</label><input id="du" type="date" value="${esc(D.due)}"></div></div>
+      ${sg(0, D.signers[0])}<label class="chk"><input type="checkbox" id="tw" ${two ? "checked" : ""}><span>צריך גם חתימה שנייה</span></label><div id="s2" ${two ? "" : "hidden"}>${sg(1, D.signers[1] || {name:"",id:""})}</div><p class="note">בחברה: הת"ז היא של מורשה החתימה, לא מספר החברה.</p></div>
+    <div class="card"><h2>איפה חותמים</h2><p>${D.guess ? "<b>לא זיהיתי את מקום החתימה.</b> " : ""}להזזה: בוחרים סימון ולוחצים על המקום בטופס.</p><div class="chips" id="ch"></div><div id="dc">${D.pages.map((p,i) => `<div class="doc" data-p="${i}"><img src="${p.img}" alt="עמוד ${i+1}"></div>`).join("")}</div></div>
+    <div class="card"><p class="err" id="e" role="alert"></p><button class="btn wide" type="button" id="mk">יצירת קישור</button><div class="row"><button class="btn sec" type="button" id="bk">חזרה</button></div></div>`;
+  const keys = () => ["s0"].concat($("#tw").checked ? ["s1"] : [], ["date"]);
+  const draw = () => { $("#ch").innerHTML = keys().map(k => `<button type="button" data-c="${k}" aria-pressed="${k === cur}">${LBL[k]}${D.boxes[k] ? "" : " (אין)"}</button>`).join(""); $$("[data-c]").forEach(b => b.onclick = () => { cur = b.dataset.c; draw(); });
+    $$("#dc .box").forEach(b => b.remove()); keys().forEach(k => { const b = D.boxes[k]; if(!b) return; const el = document.createElement("div"); el.className = "box" + (k === cur ? " on" : ""); el.style.cssText = pos(b, D.pages[b.p]) + ";pointer-events:none"; el.textContent = LBL[k]; $(`#dc [data-p="${b.p}"]`).appendChild(el); }); };
+  $$("#dc .doc").forEach(d => d.onclick = e => { const p = +d.dataset.p, pg = D.pages[p], r = d.getBoundingClientRect(), o = D.boxes[cur] || {w:cur === "date" ? 90 : 140, h:cur === "date" ? 15 : 36}; D.boxes[cur] = {p, w:o.w, h:o.h, x:Math.max(0, (e.clientX-r.left)/r.width*pg.w - o.w/2), y:Math.max(0, (e.clientY-r.top)/r.height*pg.h - o.h/2)}; draw(); });
+  $("#tw").onchange = () => { $("#s2").hidden = !$("#tw").checked; if(!$("#tw").checked && cur === "s1") cur = "s0"; draw(); }; $("#bk").onclick = office; draw();
+  $("#mk").onclick = ev => { const n = $("#tw").checked ? 2 : 1, signers = [], say = m => { $("#e").textContent = m; };
+    for(let i = 0; i < n; i++){ const g = $(`[data-s="${i}"]`), name = g.querySelector("[data-k=name]").value.trim(), id = g.querySelector("[data-k=id]").value.replace(/\D/g,""); if(!name) return say(OERR["signer-name"]); if(!idOk(id)) return say(OERR["signer-id"]); if(!D.boxes["s"+i]) return say("צריך לסמן איפה חותם " + name + "."); signers.push({name, id, box:D.boxes["s"+i]}); }
+    if(n === 2 && signers[0].id === signers[1].id) return say("לשני החותמים יש אותה ת\"ז."); if(!$("#cl").value.trim()) return say(OERR.client); say("");
+    busy(ev.currentTarget, async () => { const kind = $("#kd").value, r = await srv({action:"repNew", key:KEY, kind, client:$("#cl").value.trim(), ref:$("#rf").value.trim(), due:$("#du").value, signers, dateBox:D.boxes.date, smsBox:kind === "tax" ? D.boxes.sms : null, pdf:b64(D.bytes)});
+      if(!r.ok) return say(OERR[r.err] || r.err); const ph = $("#ph").value.replace(/\D/g,"").replace(/^0/, "972"); if(/^972\d{8,9}$/.test(ph)) store.set("ph:" + r.rid, ph); await office(); scrollTo(0,0); toast("הקישור מוכן. הוא לא נשלח – שולחים מהכפתור."); }); };
+}
+async function finish(rid){
+  const j = await srv({action:"repGet", key:KEY, rid}); if(!j.ok) return oerr(j.err);
+  const it = j.item, bytes = unb64(j.pdf), tax = it.kind === "tax" && detect(await readPdf(bytes)).boxes, st = store.get("officeStamp");
+  title(it.client); $("#app").innerHTML = `<div class="card"><h2>הפקת טופס חתום</h2>${tax && tax.oSig ? `<p>בטופס 2279 צריך גם את החלק שלך (חלק ב').</p>
+      <label class="chk"><input type="checkbox" id="od"><span>להוסיף תאריך ושם משרד</span></label><label class="chk"><input type="checkbox" id="os" ${st ? "" : "disabled"}><span>להוסיף את החתימה והחותמת שלי${st ? "" : " (קודם בוחרים תמונה)"}</span></label>
+      <label class="chk"><input type="checkbox" id="oo"><span>לסמן: "ייפוי הכוח המקורי עליו חתמו הנישום ו/או בן/ת זוגו נמצא במשרדי"</span></label><label class="btn sec sm" for="si">${st ? "החלפת" : "בחירת"} תמונת חתימה וחותמת</label><input id="si" type="file" accept="image/*" style="position:absolute;opacity:0;width:1px;height:1px"><p class="note">התמונה נשמרת רק במכשיר הזה.</p>` : ""}
+      <div id="pv"></div><div class="row"><button class="btn" type="button" id="sv">שמירה בדרייב והורדה</button><button class="btn sec" type="button" id="bk">חזרה</button></div></div>`;
+  const build = () => { const m = it.signers.map((s,i) => ({b:j.boxes[i], png:sigPng(j.sigs[i], j.boxes[i].w, j.boxes[i].h)})), d = dmy(it.signers[0].signedAt), on = id => { const e = $("#" + id); return e && e.checked; };
+    if(j.dateBox) m.push({b:j.dateBox, png:textPng(d, j.dateBox.w, j.dateBox.h)}); if(j.smsBox && j.sms) m.push({b:j.smsBox, png:xPng(j.smsBox)});
+    if(on("od")){ m.push({b:tax.oDate, png:textPng(dmy(new Date().toISOString()), tax.oDate.w, tax.oDate.h)}); m.push({b:tax.oName, png:textPng("שניר טרמצ'י רו\"ח", tax.oName.w, tax.oName.h)}); }
+    if(on("os")) m.push({b:tax.oSig, png:store.get("officeStamp")}); if(on("oo")) m.push({b:tax.oOk, png:xPng(tax.oOk)}); return stamp(bytes, m); };
+  let seq = 0; const prev = async () => { const n = ++seq, p = await readPdf(await build()); if(n === seq && $("#pv")) $("#pv").innerHTML = p.map(x => `<div class="doc"><img src="${x.img}" alt="הטופס החתום"></div>`).join(""); };
+  await prev(); ["od","os","oo"].forEach(i => $("#"+i) && ($("#"+i).onchange = prev)); $("#bk").onclick = office; scrollTo(0,0);
+  if($("#si")) $("#si").onchange = e => { const f = e.target.files[0]; if(!f) return; const im = new Image(); im.onload = () => { const z = 720, c = document.createElement("canvas"), b = tax.oSig, k = Math.min(z/im.width, z*b.h/b.w/im.height); c.width = z; c.height = Math.round(z*b.h/b.w); const x = c.getContext("2d"); x.drawImage(im, (z-im.width*k)/2, c.height-im.height*k, im.width*k, im.height*k);
+      const d = x.getImageData(0,0,c.width,c.height); for(let i = 0; i < d.data.length; i += 4) if(d.data[i] > 225 && d.data[i+1] > 225 && d.data[i+2] > 225) d.data[i+3] = 0; x.putImageData(d,0,0); store.set("officeStamp", c.toDataURL("image/png")); toast("התמונה נשמרה במכשיר"); finish(rid); }; im.src = URL.createObjectURL(f); };
+  $("#sv").onclick = ev => busy(ev.currentTarget, async () => { const pdf = await build(), r = await srv({action:"repDone", key:KEY, rid, pdf:b64(pdf)}); if(!r.ok) return oerr(r.err); save(pdf, `${it.client} - ${it.kindName} - חתום`); toast("נשמר בדרייב בתיקייה \"חתימות ייצוג\", וירד למכשיר"); });
+}
+/* ================= ניתוב ================= */
+(function(){
+  const h = location.hash;
+  if(h.startsWith("#c=")) return client(h.slice(3).replace(/[^0-9a-f]/g,""));
+  if(h.startsWith("#o=")){ KEY = h.slice(3).replace(/[^0-9a-f]/g,""); store.set("repKey", KEY); history.replaceState(null, "", location.pathname); }
+  KEY = KEY || store.get("repKey");
+  if(KEY) return office();
+  title("חתימה על ייצוג"); $("#app").innerHTML = `<div class="card"><p>כדי לחתום, צריך לפתוח את הקישור האישי שנשלח מהמשרד.</p></div>`;
+})();
+addEventListener("hashchange", () => location.reload());
+</script>
+</body>
+</html>
