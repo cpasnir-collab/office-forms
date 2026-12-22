@@ -3,7 +3,7 @@ const fs = require("fs"), vm = require("vm"), crypto = require("crypto"), path =
 // השרת = rules.gs (עותק זהה של rules.js) + Code.gs – בדיוק כמו בפרויקט Apps Script
 const rulesSrc = fs.readFileSync(path.join(__dirname, "..", "rules.js"), "utf8");
 if (rulesSrc !== fs.readFileSync(path.join(__dirname, "..", "apps-script", "rules.gs"), "utf8")) { console.log("✗ apps-script/rules.gs שונה מ-rules.js"); process.exit(1); }
-const code = rulesSrc + "\n" + fs.readFileSync(path.join(__dirname, "..", "apps-script", "Code.gs"), "utf8");
+const code = rulesSrc + "\n" + fs.readFileSync(path.join(__dirname, "..", "apps-script", "Code.gs"), "utf8") + "\n" + fs.readFileSync(path.join(__dirname, "..", "apps-script", "rep.gs"), "utf8");
 const sb = a => a.map(b => b > 127 ? b - 256 : b);
 const ME = "cpa.snir@gmail.com";
 
@@ -38,6 +38,7 @@ function makeEnv(opts = {}) {
     Session: { getEffectiveUser: () => user(ME) },
     Utilities: {
       base64Decode: s => sb(Array.from(Buffer.from(s, "base64"))),
+      base64Encode: b => Buffer.from(b.map(x => x & 255)).toString("base64"),
       base64EncodeWebSafe: (s) => Buffer.from(s, "utf8").toString("base64").replace(/\+/g, "-").replace(/\//g, "_"),
       newBlob: (bytes, type, name) => ({ bytes, type, name }),
       computeDigest: (alg, data) => sb(Array.from(crypto.createHash("sha256").update(typeof data === "string" ? Buffer.from(data, "utf8") : Buffer.from(data.map(b => b & 255))).digest())),
@@ -487,6 +488,56 @@ t("R7: יום לילה שאינו ערב מנוחה – עדיין 420", (() => 
   t("קבוצתי: פג תוקף – הקישור לא נפתח", post(E2, { action: "gget", groupId: G1 }).err === "expired");
   E2.revokeEmployer(OWN); const g4 = JSON.parse(E2._state.props["G:" + G1]); g4.exp = "2099-01-01T00:00:00Z"; E2._state.props["G:" + G1] = JSON.stringify(g4);
   t("קבוצתי: הרשאת המעסיק בוטלה – הקישור הקבוצתי נחסם", post(E2, { action: "gget", groupId: G1 }).err === "employer-revoked");
+}
+
+// ---------- חתימת ייצוגים (rep.gs) ----------
+{
+  const RE = makeEnv(); RE.repOfficeLink();
+  const okey = RE._state.mails[0].htmlBody.match(/#o=([0-9a-f]{32})/)[1];
+  t("ייצוג: קישור המשרד נשלח רק לתיבת המשרד", RE._state.mails.length === 1 && RE._state.mails[0].to === ME); RE._state.mails.length = 0;
+  const box = { p: 0, x: 232, y: 396, w: 122, h: 31 }, ID1 = "000000018", ID2 = "000000026";
+  const mk = (x) => post(RE, Object.assign({ action: "repNew", key: okey, kind: "tax", client: "בדיקה ישראל", ref: "2026000001", due: "", dateBox: box, smsBox: box, pdf, signers: [{ name: "ישראל בדיקה", id: ID1, box }] }, x || {}));
+  t("ייצוג: בלי מפתח משרד אין יצירה", mk({ key: "0".repeat(32) }).err === "not-authorized" && mk({ key: undefined }).err === "not-authorized");
+  t("ייצוג: רשימה, הפקה וביטול חסומים בלי מפתח", ["repList", "repGet", "repDone", "repCancel", "repUnlock"].every(a => post(RE, { action: a }).err === "not-authorized"));
+  t("ייצוג: ת\"ז לא תקינה נדחית", mk({ signers: [{ name: "אבגד", id: "123456789", box }] }).err === "signer-id");
+  t("ייצוג: אותה ת\"ז לשני חותמים נדחית", mk({ signers: [{ name: "אבגד", id: ID1, box }, { name: "דהוז", id: ID1, box }] }).err === "signer-id");
+  t("ייצוג: קובץ שאינו PDF נדחה", mk({ pdf: pdfB("hello") }).err === "not-pdf");
+  const n1 = mk(), tk = n1.item.signers[0].link.split("#c=")[1];
+  t("ייצוג: נוצר קישור לחותם, בלי שום מייל", n1.ok && /^[0-9a-f]{32}$/.test(tk) && RE._state.mails.length === 0);
+  t("ייצוג: הת\"ז לא נשמרת בשרת", !JSON.stringify(RE._state.props).includes(ID1));
+  const op = post(RE, { action: "repOpen", t: tk });
+  t("ייצוג: לפני ת\"ז לא נחשף שום פרט", op.ok && Object.keys(op).sort().join() === "kindName,ok");
+  t("ייצוג: קישור לא קיים", post(RE, { action: "repOpen", t: "a".repeat(32) }).err === "not-found");
+  const w = post(RE, { action: "repAuth", t: tk, id: ID2 });
+  t("ייצוג: ת\"ז שגויה – בלי טופס, 4 ניסיונות נשארו", w.err === "id-wrong" && w.left === 4 && !w.pdf);
+  const au = post(RE, { action: "repAuth", t: tk, id: "18" });
+  t("ייצוג: ת\"ז נכונה (גם בלי אפסים) מחזירה את הטופס המקורי", au.ok && au.pdf === pdf);
+  const sg = x => post(RE, Object.assign({ action: "repSign", t: tk, vt: au.vt, sha: au.sha, sig: "1a.2b 3c.4d 5e.6f", agree: true, sms: true }, x || {}));
+  t("ייצוג: חתימה בלי אימות, בלי אישור או על טופס אחר נדחית", sg({ vt: "" }).err === "session" && sg({ vt: au.vt.replace(/\.\d+$/, ".9999999999999") }).err === "session" && sg({ agree: false }).err === "schema" && sg({ sha: "x" }).err === "schema");
+  t("ייצוג: תוכן חתימה לא חוקי נדחה", sg({ sig: "<script>alert(1)</script>" }).err === "sig");
+  t("ייצוג: אי אפשר להפיק טופס לפני חתימה", post(RE, { action: "repDone", key: okey, rid: n1.rid, pdf: pdf2 }).err === "not-signed");
+  t("ייצוג: חתימה נקלטת ונשלח מייל אחד למשרד בלבד", sg().ok && RE._state.mails.length === 1 && RE._state.mails[0].to === ME && /^נחתם ייצוג – בדיקה ישראל – /.test(RE._state.mails[0].subject));
+  t("ייצוג: שליחה חוזרת לא משכפלת", sg().dup === true && RE._state.mails.length === 1);
+  t("ייצוג: אחרי חתימה הקישור נסגר", post(RE, { action: "repAuth", t: tk, id: ID1 }).err === "signed");
+  const g = post(RE, { action: "repGet", key: okey, rid: n1.rid });
+  t("ייצוג: המשרד מקבל מקור + חתימה + אישור SMS", g.pdf === pdf && g.sigs[0] === "1a.2b 3c.4d 5e.6f" && g.sms === true);
+  const f0 = pdfCount(RE), dn = post(RE, { action: "repDone", key: okey, rid: n1.rid, pdf: pdf2 });
+  t("ייצוג: הטופס החתום נשמר פעם אחת", dn.ok && dn.item.state === "done" && post(RE, { action: "repDone", key: okey, rid: n1.rid, pdf: pdf2 }).dup && pdfCount(RE) === f0 + 1);
+  const n2 = mk({ signers: [{ name: "אבגד", id: ID1, box }, { name: "דהוז", id: ID2, box }] }), T2 = n2.item.signers.map(s => s.link.split("#c=")[1]);
+  const go = (tt, id) => { const a = post(RE, { action: "repAuth", t: tt, id }); return post(RE, { action: "repSign", t: tt, vt: a.vt, sha: a.sha, sig: "1a.2b 3c.4d 5e.6f", agree: true }); };
+  go(T2[0], ID1); const mid = post(RE, { action: "repList", key: okey }).items.find(i => i.rid === n2.rid).state;
+  t("ייצוג: זוג – אחרי חתימה אחת עדיין פתוח", mid === "open" && /נחתם חלקית/.test(RE._state.mails[1].subject));
+  t("ייצוג: קישור של אחד לא נפתח עם הת\"ז של השני", post(RE, { action: "repAuth", t: T2[1], id: ID1 }).err === "id-wrong");
+  go(T2[1], ID2); t("ייצוג: זוג – אחרי שתי חתימות נחתם", post(RE, { action: "repList", key: okey }).items.find(i => i.rid === n2.rid).state === "signed");
+  const n3 = mk(), t3 = n3.item.signers[0].link.split("#c=")[1]; for (let i = 0; i < 5; i++) post(RE, { action: "repAuth", t: t3, id: ID2 });
+  t("ייצוג: 5 טעויות נועלות גם לת\"ז הנכונה, והמשרד משחרר", post(RE, { action: "repAuth", t: t3, id: ID1 }).err === "locked" && post(RE, { action: "repUnlock", key: okey, rid: n3.rid }).ok && post(RE, { action: "repAuth", t: t3, id: ID1 }).ok);
+  t("ייצוג: ביטול חוסם את הלקוח", post(RE, { action: "repCancel", key: okey, rid: n3.rid }).ok && post(RE, { action: "repAuth", t: t3, id: ID1 }).err === "cancelled");
+  const n4 = mk(), rr = JSON.parse(RE._state.props["R:" + n4.rid]); rr.exp = "2020-01-01T00:00:00Z"; RE._state.props["R:" + n4.rid] = JSON.stringify(rr);
+  t("ייצוג: קישור שפג תוקפו חסום", post(RE, { action: "repOpen", t: n4.item.signers[0].link.split("#c=")[1] }).err === "expired");
+  const n5 = mk(), t5 = n5.item.signers[0].link.split("#c=")[1]; RE.MailApp.sendEmail = () => { throw new Error("mail"); };
+  t("ייצוג: מייל שנכשל לא מאבד חתימה", go(t5, ID1).ok && post(RE, { action: "repList", key: okey }).items.find(i => i.rid === n5.rid).mailErr === true); 
+  RE._state.props.REPV = "2"; t("ייצוג: החלפת קישור המשרד חוסמת את הישן", post(RE, { action: "repList", key: okey }).err === "not-authorized");
+  const all = ME && JSON.stringify(Object.keys(RE._state.props)); t("ייצוג: לא נוגע ברשומות העובדים (L:/G:/E:)", !/"(L|G|E):/.test(all));
 }
 
 console.log(`\n${pass} עברו, ${fail} נכשלו`);

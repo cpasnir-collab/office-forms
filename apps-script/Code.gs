@@ -1,5 +1,5 @@
 /**
- * office-forms 3.16 – קליטת מסמכי עובד (הסכם עבודה, טופס 101, הודעה על שינוי תנאים, עובדים לפי קריאה)
+ * office-forms 3.17 – קליטת מסמכי עובד (הסכם עבודה, טופס 101, הודעה על שינוי תנאים, עובדים לפי קריאה)
  * רץ בחשבון הגוגל של המשרד. שומר את תנאי ההעסקה בצד השרת, מקבל PDF חתום, שומר בדרייב, מתעד ושולח במייל.
  *
  * פריסה (שניר, פעם אחת – לא לפני החלטות G-29/G-37/G-38):
@@ -11,7 +11,7 @@
  *      קישור קבוצתי לעובדים לפי קריאה (#g=): המעסיק יוצר בדף, כל עובד נרשם בשם ומייל, מאמת קוד ומקבל קישור אישי פנימי.
  *      ביטול קישור קבוצתי: revokeGroup("<groupId>"). עובדים שכבר נרשמו – הקישור האישי שלהם נחסם גם הוא.
  *   4. מסמך שנתקע בבדיקה (needs-review): resolveDoc("<linkId>", "resend") או resolveDoc("<linkId>", "sent").
- *   קבצי הפרויקט: Code.gs + rules.gs (עותק זהה של rules.js מהמאגר – אותם כללים בדף ובשרת).
+ *   קבצי הפרויקט: Code.gs + rep.gs (חתימת ייצוגים) + rules.gs (עותק זהה של rules.js מהמאגר – אותם כללים בדף ובשרת).
  *
  * עקרונות:
  *  - מקור אמת אחד לכל קישור (L:<linkId>). הקישור "נתפס" למסמך אחד (claim) לפני כל פעולה חיצונית.
@@ -40,6 +40,7 @@ function doPost(e) {
     const d = JSON.parse(raw);
     if (d.app !== "office-forms-v2") return out_({ ok: false, err: "bad-app" });
     if (!rate_("all", 120)) return out_({ ok: false, err: "rate" });
+    if (/^rep[A-Z]/.test(String(d.action))) return rep_(d);   // חתימת ייצוגים – rep.gs
     if (d.action === "register") return register_(d);
     if (d.action === "get") return get_(d);
     if (d.action === "revoke") return revoke_(d);
@@ -56,7 +57,7 @@ function doPost(e) {
     try { lock.releaseLock(); } catch (x) {}
   }
 }
-function doGet() { return out_({ ok: true, service: "office-forms", ver: "3.16" }); }
+function doGet() { return out_({ ok: true, service: "office-forms", ver: "3.17" }); }
 
 /* ---------- הרשאות מעסיק ---------- */
 function setup() {
